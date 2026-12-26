@@ -679,7 +679,7 @@
         entry.lastSentRows = 0;
         this._cancelReconnect(entry);
         this._setEntryState(entry, 'connected');
-        this.fitEntry(entry, { immediate: true, forceSend: true });
+        this.fitEntry(entry, { immediate: true, forceSend: true, allowWhilePaused: true });
       });
 
       ws.addEventListener('message', (event) => {
@@ -762,6 +762,16 @@
       this.activeKey = key;
       this.onScrollStateChange(Boolean(entry.tmuxScrolledUp));
 
+      // Fit immediately BEFORE opening WebSocket so the very first tmux attach
+      // uses the real screen cols/rows instead of 80x24 (prevents wrapped status bar)
+      if (!this.resizePaused && this.containerEl.clientWidth > 0 && this.containerEl.clientHeight > 0) {
+        try {
+          entry.fitAddon.fit();
+        } catch {
+          // Ignore fit race.
+        }
+      }
+
       if (!entry.ws || entry.ws.readyState === WebSocket.CLOSED || entry.ws.readyState === WebSocket.CLOSING) {
         entry.reconnectAttempts = 0;
         this._connect(entry);
@@ -770,9 +780,16 @@
       }
 
       this.scheduleFitActive();
-      window.requestAnimationFrame(() => {
-        entry.term.focus();
-      });
+      // Do NOT auto-focus on mobile/touch screens so the Android soft keyboard
+      // does not forcibly pop up the instant a session opens
+      const isTouch =
+        window.innerWidth <= 768 ||
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      if (!isTouch) {
+        window.requestAnimationFrame(() => {
+          entry.term.focus();
+        });
+      }
 
       return entry;
     }
@@ -902,8 +919,9 @@
       const opts = typeof options === 'boolean' ? { forceSend: options, immediate: options } : (options || {});
       const forceSend = Boolean(opts.forceSend);
       const immediate = Boolean(opts.immediate);
+      const allowWhilePaused = Boolean(opts.allowWhilePaused);
 
-      if (this.resizePaused) return;
+      if (this.resizePaused && !allowWhilePaused) return;
       if (!entry || entry.paneEl.classList.contains('is-hidden')) return;
       if (this.containerEl.clientWidth === 0 || this.containerEl.clientHeight === 0) return;
 
