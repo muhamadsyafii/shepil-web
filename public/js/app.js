@@ -188,7 +188,7 @@
     shells: [],
     sidebarCollapsed: false,
     isFullscreenFallback: false,
-    keybarVisible: null, // null = auto (show on mobile/touch, hide on desktop)
+    keybarVisible: false, // Default OFF on both mobile and desktop (toggle via keyboard icon)
     toastTimer: null,
     selectScope: 'screen',
     initialRestorePending: true,
@@ -458,10 +458,7 @@
   }
 
   function isKeybarPreferredVisible() {
-    if (typeof state.keybarVisible === 'boolean') {
-      return state.keybarVisible;
-    }
-    return isMobileViewport() || isTouchDevice();
+    return state.keybarVisible === true;
   }
 
   function syncMobileKeybarVisibility() {
@@ -1029,7 +1026,7 @@
     keybarMoreBtn.classList.remove('is-active');
     keybarMoreBtn.setAttribute('aria-expanded', 'false');
     keybarToast.hidden = true;
-    state.keybarVisible = null;
+    state.keybarVisible = false;
     if (state.toastTimer !== null) {
       window.clearTimeout(state.toastTimer);
       state.toastTimer = null;
@@ -1681,61 +1678,60 @@
     }
   });
 
+  // Keep layout purely CSS `position: fixed; inset: 0;` on mobile (with
+  // interactive-widget=resizes-content) so Android Chrome NEVER double-shrinks
+  // or leaves a blank gap above the soft keyboard. Only use viewport height
+  // delta to freeze PTY SIGWINCH while the soft keyboard is open.
   let lastViewportWidth = window.innerWidth;
-  let baseMobileHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  let baseMobileHeight = window.innerHeight;
   let lastKeyboardOpen = false;
   let viewportSettleTimer = null;
 
   function applyVisualViewport() {
     const mobile = isMobileViewport();
-    const widthChanged = Math.abs(window.innerWidth - lastViewportWidth) > 2;
+    const currentHeight = window.visualViewport
+      ? Math.min(window.innerHeight, window.visualViewport.height)
+      : window.innerHeight;
 
+    const widthChanged = Math.abs(window.innerWidth - lastViewportWidth) > 2;
     if (widthChanged) {
       lastViewportWidth = window.innerWidth;
-      baseMobileHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      baseMobileHeight = currentHeight;
       terminalManager.syncFontSize();
     }
 
-    if (window.visualViewport && mobile) {
-      const vv = window.visualViewport;
-      if (vv.height > baseMobileHeight) {
-        baseMobileHeight = vv.height;
+    if (mobile) {
+      if (currentHeight > baseMobileHeight) {
+        baseMobileHeight = currentHeight;
       }
-      const keyboardOpen = baseMobileHeight - vv.height > 120;
+      const keyboardOpen = baseMobileHeight - currentHeight > 120;
 
       if (keyboardOpen) {
-        // Freeze PTY resize while soft keyboard is open so tmux/Claude Code
-        // never receives SIGWINCH or redraws smeared footer lines on keyboard hide
         terminalManager.setResizePaused(true);
-        workspaceView.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
-        workspaceView.style.height = `${Math.round(vv.height)}px`;
-        workspaceView.style.bottom = 'auto';
         if (!lastKeyboardOpen) {
           window.requestAnimationFrame(() => {
             terminalManager.scrollToBottomActive();
           });
         }
       } else {
-        workspaceView.style.top = '';
-        workspaceView.style.height = '';
-        workspaceView.style.bottom = '';
         if (window.scrollY !== 0 || window.scrollX !== 0) {
           window.scrollTo(0, 0);
         }
         terminalManager.setResizePaused(false);
         if (lastKeyboardOpen) {
-          // Repaint cleanly after Android Back dismisses keyboard (no PTY SIGWINCH)
           terminalManager.refreshActive();
         }
       }
       lastKeyboardOpen = keyboardOpen;
     } else {
       terminalManager.setResizePaused(false);
-      workspaceView.style.top = '';
-      workspaceView.style.height = '';
-      workspaceView.style.bottom = '';
       lastKeyboardOpen = false;
     }
+
+    // Always clear any inline positioning so CSS inset: 0 owns layout cleanly
+    workspaceView.style.top = '';
+    workspaceView.style.height = '';
+    workspaceView.style.bottom = '';
 
     const showBackdrop = !state.sidebarCollapsed && mobile && !workspaceView.hidden;
     sidebarBackdrop.hidden = !showBackdrop;
