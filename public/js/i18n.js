@@ -56,8 +56,13 @@
       menuLangLabel: 'Bahasa: {lang}',
 
       // Empty state
-      emptyTitle: 'Pilih atau tambah terminal',
-      emptyDesc: 'Klik sesi tmux di sidebar kiri atau tekan + Tambah Terminal untuk memilih tmux atau Terminal Biasa.',
+      emptyTitle: 'Siap terhubung',
+      emptyDesc: 'Pilih sesi dari sidebar atau langsung buka terminal baru di bawah.',
+      emptyTmuxDesc: 'Lihat sesi aktif atau buat sesi baru yang persisten',
+      emptyShellDesc: 'Langsung buka shell Ubuntu dalam satu klik',
+      emptyTipSearch: 'Ctrl+Shift+F Cari',
+      emptyTipTheme: 'Dark / Light Mode',
+      emptyTipKeys: 'Keyboard Tambahan',
 
       // Search bar
       searchPlaceholder: 'Cari di output terminal...',
@@ -223,8 +228,13 @@
       menuLangLabel: 'Language: {lang}',
 
       // Empty state
-      emptyTitle: 'Select or add a terminal',
-      emptyDesc: 'Click a tmux session in the left sidebar or press + Add Terminal to choose tmux or a Plain Shell.',
+      emptyTitle: 'Ready to connect',
+      emptyDesc: 'Pick a session from the sidebar or launch a new terminal below.',
+      emptyTmuxDesc: 'Browse active sessions or create a persistent one',
+      emptyShellDesc: 'Launch a direct Ubuntu shell in one click',
+      emptyTipSearch: 'Ctrl+Shift+F Search',
+      emptyTipTheme: 'Dark / Light Mode',
+      emptyTipKeys: 'Extra Keys Toolbar',
 
       // Search bar
       searchPlaceholder: 'Search terminal output...',

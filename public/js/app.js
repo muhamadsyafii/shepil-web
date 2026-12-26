@@ -73,7 +73,8 @@
   const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
   const refreshSessionsBtn = document.getElementById('refresh-sessions-btn');
   const addTerminalBtn = document.getElementById('add-terminal-btn');
-  const emptyAddBtn = document.getElementById('empty-add-btn');
+  const emptyTmuxBtn = document.getElementById('empty-tmux-btn');
+  const emptyShellBtn = document.getElementById('empty-shell-btn');
   const sidebarFeedback = document.getElementById('sidebar-feedback');
   const sessionsListEl = document.getElementById('sessions-list');
   const shellsSectionEl = document.getElementById('shells-section');
@@ -1249,7 +1250,14 @@
 
   // Event Listeners — Add Terminal Modal
   addTerminalBtn.addEventListener('click', openAddModal);
-  emptyAddBtn.addEventListener('click', openAddModal);
+  emptyTmuxBtn.addEventListener('click', async () => {
+    openAddModal();
+    showAddStep('tmux');
+    await refreshSessions();
+  });
+  emptyShellBtn.addEventListener('click', () => {
+    openNewPlainShell();
+  });
   addModalCloseBtn.addEventListener('click', closeAddModal);
   addCancelBtn.addEventListener('click', closeAddModal);
   addBackBtn.addEventListener('click', () => showAddStep('choice'));
