@@ -195,37 +195,62 @@ async function scrollTmuxSession(user, sessionName, direction, lines = 3, option
   if (!isValidSessionName(sessionName)) {
     throw new Error('Nama sesi tmux tidak valid.');
   }
-  const safeLines = Math.min(20, Math.max(1, Number.parseInt(String(lines || 3), 10) || 3));
+  const safeLines = Math.min(40, Math.max(1, Number.parseInt(String(lines || 3), 10) || 3));
   const target = `=${sessionName}:`;
   const isUp = direction !== 'down';
+  const knownInMode = Boolean(options.knownInMode);
 
-  let inMode = false;
-  try {
-    const { stdout } = await execTmux(user, ['display-message', '-p', '-t', target, '#{pane_in_mode}'], options);
-    inMode = stdout.trim() === '1';
-  } catch (err) {
-    if (isSessionNotFoundError(err)) return { ok: false, reason: 'not_found' };
-    throw err;
+  let inMode = knownInMode;
+  if (!knownInMode) {
+    try {
+      const { stdout } = await execTmux(user, ['display-message', '-p', '-t', target, '#{pane_in_mode}'], options);
+      inMode = stdout.trim() === '1';
+    } catch (err) {
+      if (isSessionNotFoundError(err)) return { ok: false, reason: 'not_found', inMode: false };
+      throw err;
+    }
   }
 
   if (!isUp && !inMode) {
-    // Already at the live bottom of the pane; nothing to scroll down
     return { ok: true, inMode: false };
   }
 
   try {
     if (isUp && !inMode) {
-      await execTmux(user, ['copy-mode', '-e', '-t', target], options);
+      await execTmux(
+        user,
+        ['copy-mode', '-e', '-t', target, ';', 'send-keys', '-t', target, '-X', '-N', String(safeLines), 'scroll-up'],
+        options
+      );
+      return { ok: true, inMode: true };
     }
-    await execTmux(
+    if (direction === 'bottom') {
+      await execTmux(user, ['send-keys', '-t', target, '-X', 'cancel'], options);
+      return { ok: true, inMode: false };
+    }
+    const { stdout } = await execTmux(
       user,
-      ['send-keys', '-t', target, '-X', '-N', String(safeLines), isUp ? 'scroll-up' : 'scroll-down'],
+      [
+        'send-keys',
+        '-t',
+        target,
+        '-X',
+        '-N',
+        String(safeLines),
+        isUp ? 'scroll-up' : 'scroll-down',
+        ';',
+        'display-message',
+        '-p',
+        '-t',
+        target,
+        '#{pane_in_mode}',
+      ],
       options
     );
-    return { ok: true, inMode: true };
+    return { ok: true, inMode: stdout.trim().endsWith('1') };
   } catch (err) {
-    if (isSessionNotFoundError(err)) return { ok: false, reason: 'not_found' };
-    throw err;
+    if (isSessionNotFoundError(err)) return { ok: false, reason: 'not_found', inMode: false };
+    return { ok: false, reason: 'scroll_error', inMode: false };
   }
 }
 

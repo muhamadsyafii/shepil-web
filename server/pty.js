@@ -516,7 +516,7 @@ function attachWebSocketServer({ server, sessionStore, config }) {
       });
     }
 
-    ws.on('message', (raw, isBinary) => {
+      ws.on('message', (raw, isBinary) => {
       if (isBinary) return;
       let msg;
       try {
@@ -527,6 +527,13 @@ function attachWebSocketServer({ server, sessionStore, config }) {
       if (!msg || typeof msg !== 'object') return;
 
       if (msg.type === 'input' && typeof msg.data === 'string' && entry.ptyProcess) {
+        if (entry.mode === 'tmux' && entry.tmuxInCopyMode) {
+          // Auto-exit tmux copy-mode when user starts typing so input never feels frozen
+          entry.tmuxInCopyMode = false;
+          entry.pendingScrollDelta = 0;
+          sendJson(ws, { type: 'scroll_state', inMode: false });
+          scrollTmuxSession(user, entry.sessionName, 'bottom', 1).catch(() => {});
+        }
         entry.ptyProcess.write(msg.data);
         return;
       }
@@ -543,15 +550,17 @@ function attachWebSocketServer({ server, sessionStore, config }) {
       }
 
       if (msg.type === 'scroll' && entry.mode === 'tmux') {
-        const direction = msg.direction === 'down' ? 'down' : 'up';
+        if (msg.direction === 'bottom') {
+          entry.pendingScrollDelta = 0;
+          entry.tmuxInCopyMode = false;
+          sendJson(ws, { type: 'scroll_state', inMode: false });
+          scrollTmuxSession(user, entry.sessionName, 'bottom', 1, { knownInMode: true }).catch(() => {});
+          return;
+        }
+        const dir = msg.direction === 'down' ? 1 : -1;
         const lines = clampDimension(msg.lines, 1, 20, 3);
-        if (entry.scrolling) return;
-        entry.scrolling = true;
-        scrollTmuxSession(user, entry.sessionName, direction, lines)
-          .catch(() => {})
-          .finally(() => {
-            entry.scrolling = false;
-          });
+        entry.pendingScrollDelta = (entry.pendingScrollDelta || 0) + dir * lines;
+        flushTmuxScroll();
         return;
       }
 
@@ -559,6 +568,32 @@ function attachWebSocketServer({ server, sessionStore, config }) {
         sendJson(ws, { type: 'pong' });
       }
     });
+
+    function flushTmuxScroll() {
+      if (entry.scrolling || !entry.pendingScrollDelta) return;
+      const delta = entry.pendingScrollDelta;
+      entry.pendingScrollDelta = 0;
+      const direction = delta < 0 ? 'up' : 'down';
+      const lines = Math.min(40, Math.abs(delta));
+      entry.scrolling = true;
+      scrollTmuxSession(user, entry.sessionName, direction, lines, {
+        knownInMode: Boolean(entry.tmuxInCopyMode),
+      })
+        .then((res) => {
+          const nextInMode = Boolean(res && res.inMode);
+          if (entry.tmuxInCopyMode !== nextInMode) {
+            entry.tmuxInCopyMode = nextInMode;
+            sendJson(ws, { type: 'scroll_state', inMode: nextInMode });
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          entry.scrolling = false;
+          if (entry.pendingScrollDelta) {
+            flushTmuxScroll();
+          }
+        });
+    }
 
     ws.on('close', () => {
       cleanupEntry(entry);

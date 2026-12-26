@@ -126,6 +126,7 @@
   const detachBtn = document.getElementById('detach-btn');
   const emptyStateEl = document.getElementById('empty-state');
   const terminalPoolEl = document.getElementById('terminal-pool');
+  const jumpBottomBtn = document.getElementById('jump-bottom-btn');
   const mobileKeybar = document.getElementById('mobile-keybar');
 
   // DOM References — Add Terminal Modal
@@ -408,6 +409,7 @@
       if (mmDetachLabel) mmDetachLabel.textContent = t('detachTitle');
       emptyStateEl.hidden = false;
       mobileKeybar.hidden = true;
+    if (jumpBottomBtn) jumpBottomBtn.hidden = true;
       return;
     }
 
@@ -1022,6 +1024,7 @@
     state.isFullscreenFallback = false;
     sidebarBackdrop.hidden = true;
     mobileKeybar.hidden = true;
+    if (jumpBottomBtn) jumpBottomBtn.hidden = true;
     keybarMorePanel.hidden = true;
     keybarMoreBtn.classList.remove('is-active');
     keybarMoreBtn.setAttribute('aria-expanded', 'false');
@@ -1153,7 +1156,22 @@
       state.shells = state.shells.filter((s) => s !== shellName);
       renderSessionsList();
     },
+    onScrollStateChange(scrolledUp) {
+      if (jumpBottomBtn) {
+        jumpBottomBtn.hidden = !scrolledUp;
+      }
+    },
   });
+
+  if (jumpBottomBtn) {
+    jumpBottomBtn.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+    });
+    jumpBottomBtn.addEventListener('click', () => {
+      terminalManager.scrollToBottomActive();
+      terminalManager.focusActive();
+    });
+  }
 
   const killModal = new window.KillConfirmModal({
     onDetach(sessionName, mode) {

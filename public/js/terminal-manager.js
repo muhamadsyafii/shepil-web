@@ -144,11 +144,12 @@
   }
 
   class TerminalManager {
-    constructor({ containerEl, onStatusChange, onAuthExpired, onShellExited }) {
+    constructor({ containerEl, onStatusChange, onAuthExpired, onShellExited, onScrollStateChange }) {
       this.containerEl = containerEl;
       this.onStatusChange = onStatusChange || (() => {});
       this.onAuthExpired = onAuthExpired || (() => {});
       this.onShellExited = onShellExited || (() => {});
+      this.onScrollStateChange = onScrollStateChange || (() => {});
 
       this.entries = new Map(); // `${mode}:${sessionName}` -> entry
       this.activeKey = null;
@@ -369,6 +370,14 @@
     scrollToBottomActive() {
       const entry = this.getActiveEntry();
       if (!entry) return;
+      if (entry.stopInertia) entry.stopInertia();
+      if (entry.mode === 'tmux' && entry.tmuxScrolledUp) {
+        entry.tmuxScrolledUp = false;
+        this.onScrollStateChange(false);
+        if (entry.ws && entry.ws.readyState === WebSocket.OPEN) {
+          entry.ws.send(JSON.stringify({ type: 'scroll', direction: 'bottom' }));
+        }
+      }
       try {
         entry.term.scrollToBottom();
       } catch {
@@ -501,11 +510,65 @@
     _attachTouchScroll(entry) {
       let touchId = null;
       let lastY = 0;
+      let lastTime = 0;
       let accumPx = 0;
+      let velocityY = 0; // px / ms
+      let inertiaRaf = null;
+      let moved = false;
+
+      const sendTmuxScroll = (scrollDelta) => {
+        if (!entry.ws || entry.ws.readyState !== WebSocket.OPEN) return;
+        entry.ws.send(
+          JSON.stringify({
+            type: 'scroll',
+            direction: scrollDelta < 0 ? 'up' : 'down',
+            lines: Math.min(20, Math.max(1, Math.abs(scrollDelta))),
+          })
+        );
+      };
+
+      const stopInertia = () => {
+        if (inertiaRaf !== null) {
+          window.cancelAnimationFrame(inertiaRaf);
+          inertiaRaf = null;
+        }
+      };
+
+      entry.stopInertia = stopInertia;
+
+      const startInertia = () => {
+        stopInertia();
+        if (Math.abs(velocityY) < 0.15) return;
+        let prevTime = performance.now();
+        let carryPx = 0;
+
+        const step = (now) => {
+          const dt = Math.min(48, Math.max(8, now - prevTime));
+          prevTime = now;
+          carryPx += velocityY * dt;
+          velocityY *= Math.pow(0.92, dt / 16.67);
+
+          const lineHeight = Math.max(12, Math.round(this._getPreferredFontSize() * 1.25));
+          const lines = Math.trunc(carryPx / lineHeight);
+          if (lines !== 0) {
+            carryPx -= lines * lineHeight;
+            sendTmuxScroll(-lines);
+          }
+
+          if (Math.abs(velocityY) > 0.08 && entry.ws && entry.ws.readyState === WebSocket.OPEN) {
+            inertiaRaf = window.requestAnimationFrame(step);
+          } else {
+            inertiaRaf = null;
+          }
+        };
+
+        inertiaRaf = window.requestAnimationFrame(step);
+      };
 
       entry.paneEl.addEventListener(
         'touchstart',
         (event) => {
+          stopInertia();
           if (event.touches.length !== 1) {
             touchId = null;
             return;
@@ -513,7 +576,10 @@
           const touch = event.touches[0];
           touchId = touch.identifier;
           lastY = touch.clientY;
+          lastTime = performance.now();
           accumPx = 0;
+          velocityY = 0;
+          moved = false;
         },
         { passive: true }
       );
@@ -522,6 +588,14 @@
         'touchmove',
         (event) => {
           if (touchId === null || event.touches.length !== 1) return;
+          // While mobile keyboard is open (resizePaused) or in Plain Shell with native
+          // scrollback, let the browser's native 120fps momentum scroll handle it!
+          if (this.resizePaused) return;
+          if (entry.mode !== 'tmux') return;
+          if (entry.term.buffer && entry.term.buffer.active && entry.term.buffer.active.baseY > 0) {
+            return;
+          }
+
           let touch = null;
           for (let i = 0; i < event.touches.length; i += 1) {
             if (event.touches[i].identifier === touchId) {
@@ -531,41 +605,22 @@
           }
           if (!touch) return;
 
+          const now = performance.now();
+          const dt = Math.max(1, now - lastTime);
           const deltaY = touch.clientY - lastY;
           lastY = touch.clientY;
+          lastTime = now;
+          velocityY = 0.7 * (deltaY / dt) + 0.3 * velocityY;
           accumPx += deltaY;
+
+          if (!moved && Math.abs(accumPx) < 6) return;
+          moved = true;
 
           const lineHeight = Math.max(12, Math.round(this._getPreferredFontSize() * 1.25));
           const steps = Math.trunc(accumPx / lineHeight);
-          if (steps === 0) return;
-
-          accumPx -= steps * lineHeight;
-          // Swipe finger down (positive steps) -> scroll UP (negative lines)
-          const scrollDelta = -steps;
-
-          if (entry.mode === 'tmux') {
-            // tmux owns scrollback inside its own server buffer (not xterm.js)
-            if (entry.term.buffer && entry.term.buffer.active && entry.term.buffer.active.baseY > 0) {
-              entry.term.scrollLines(scrollDelta);
-            } else if (entry.ws && entry.ws.readyState === WebSocket.OPEN) {
-              entry.ws.send(
-                JSON.stringify({
-                  type: 'scroll',
-                  direction: scrollDelta < 0 ? 'up' : 'down',
-                  lines: Math.min(20, Math.max(1, Math.abs(scrollDelta) * 2)),
-                })
-              );
-            }
-          } else if (entry.term.buffer && entry.term.buffer.active && entry.term.buffer.active.type === 'alternate') {
-            if (entry.ws && entry.ws.readyState === WebSocket.OPEN) {
-              const btn = scrollDelta < 0 ? 64 : 65;
-              const count = Math.min(8, Math.abs(scrollDelta));
-              for (let k = 0; k < count; k += 1) {
-                entry.ws.send(JSON.stringify({ type: 'input', data: `\x1b[<${btn};1;1M` }));
-              }
-            }
-          } else {
-            entry.term.scrollLines(scrollDelta);
+          if (steps !== 0) {
+            accumPx -= steps * lineHeight;
+            sendTmuxScroll(-steps);
           }
 
           if (event.cancelable) {
@@ -578,8 +633,12 @@
       entry.paneEl.addEventListener(
         'touchend',
         () => {
+          if (moved && entry.mode === 'tmux' && !this.resizePaused) {
+            startInertia();
+          }
           touchId = null;
           accumPx = 0;
+          moved = false;
         },
         { passive: true }
       );
@@ -587,8 +646,11 @@
       entry.paneEl.addEventListener(
         'touchcancel',
         () => {
+          stopInertia();
           touchId = null;
           accumPx = 0;
+          velocityY = 0;
+          moved = false;
         },
         { passive: true }
       );
@@ -646,6 +708,11 @@
               this.onShellExited(entry.name);
             }
           }
+        } else if (msg.type === 'scroll_state') {
+          entry.tmuxScrolledUp = Boolean(msg.inMode);
+          if (entry.key === this.activeKey) {
+            this.onScrollStateChange(entry.tmuxScrolledUp);
+          }
         } else if (msg.type === 'error' && typeof msg.message === 'string') {
           entry.term.writeln(`\r\n\x1b[31m[SHEPIL] ${msg.message}\x1b[0m`);
         }
@@ -693,6 +760,7 @@
       }
 
       this.activeKey = key;
+      this.onScrollStateChange(Boolean(entry.tmuxScrolledUp));
 
       if (!entry.ws || entry.ws.readyState === WebSocket.CLOSED || entry.ws.readyState === WebSocket.CLOSING) {
         entry.reconnectAttempts = 0;
@@ -756,6 +824,7 @@
 
       entry.manualClose = true;
       this._cancelReconnect(entry);
+      if (entry.stopInertia) entry.stopInertia();
       if (entry.resizeSendTimer !== null) {
         window.clearTimeout(entry.resizeSendTimer);
         entry.resizeSendTimer = null;
