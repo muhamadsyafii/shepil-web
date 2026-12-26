@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg" /></a>
-  <img alt="Node.js >= 18" src="https://img.shields.io/badge/Node.js-%3E%3D18-339933.svg" />
+  <img alt="Node.js 18+" src="https://img.shields.io/badge/Node.js-18%2B-339933.svg" />
   <img alt="Platform: Ubuntu / Linux" src="https://img.shields.io/badge/Platform-Ubuntu%20%2F%20Linux-E95420.svg" />
   <img alt="Auth: Linux PAM" src="https://img.shields.io/badge/Auth-Linux%20PAM-2f81f7.svg" />
 </p>
