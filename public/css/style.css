@@ -1013,21 +1013,34 @@ input::placeholder {
   inset: 0;
   padding: 6px;
   background: var(--bg-terminal);
+  overflow: hidden;
 }
 
 .terminal-pane {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  touch-action: pan-y;
 }
 
 .terminal-pane.is-hidden {
   display: none;
 }
 
-/* Native xterm container fill */
+/* Native xterm container fill & smooth mobile touch scroll */
 .terminal-pane .xterm {
   height: 100%;
+}
+
+.terminal-pane .xterm-viewport {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+
+.terminal-pane .xterm-screen {
+  touch-action: pan-y;
 }
 
 /* Toggleable Extra Keys Toolbar (Desktop & Mobile) */
@@ -1667,6 +1680,14 @@ input::placeholder {
 }
 
 @media (max-width: 768px) {
+  .workspace {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+  }
+
   /* Cegah auto-zoom iOS Safari saat fokus ke input */
   input[type="text"],
   input[type="password"] {

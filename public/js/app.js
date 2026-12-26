@@ -1028,7 +1028,9 @@
       window.clearTimeout(state.toastTimer);
       state.toastTimer = null;
     }
+    workspaceView.style.top = '';
     workspaceView.style.height = '';
+    workspaceView.style.bottom = '';
     workspaceView.classList.remove('is-fullscreen-fallback');
     workspaceView.hidden = true;
     loginView.hidden = false;
@@ -1658,23 +1660,58 @@
     }
   });
 
-  // Sync workspace height with visualViewport so mobile soft keyboard never covers the prompt
-  function syncVisualViewport() {
-    if (window.visualViewport) {
-      workspaceView.style.height = `${window.visualViewport.height}px`;
+  // Sync workspace height with visualViewport so mobile soft keyboard never covers
+  // the prompt or leaves a blank gap/line when dismissed.
+  let viewportSettleTimer1 = null;
+  let viewportSettleTimer2 = null;
+
+  function applyVisualViewport() {
+    if (window.visualViewport && isMobileViewport()) {
+      const vv = window.visualViewport;
+      const keyboardOpen = window.innerHeight - vv.height > 100;
+      if (keyboardOpen) {
+        workspaceView.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
+        workspaceView.style.height = `${Math.round(vv.height)}px`;
+        workspaceView.style.bottom = 'auto';
+      } else {
+        workspaceView.style.top = '';
+        workspaceView.style.height = '';
+        workspaceView.style.bottom = '';
+        if (window.scrollY !== 0 || window.scrollX !== 0) {
+          window.scrollTo(0, 0);
+        }
+      }
     } else {
+      workspaceView.style.top = '';
       workspaceView.style.height = '';
+      workspaceView.style.bottom = '';
     }
+
     const showBackdrop = !state.sidebarCollapsed && isMobileViewport() && !workspaceView.hidden;
     sidebarBackdrop.hidden = !showBackdrop;
     terminalManager.syncFontSize();
     syncMobileKeybarVisibility();
   }
 
+  function syncVisualViewport() {
+    applyVisualViewport();
+    if (viewportSettleTimer1 !== null) window.clearTimeout(viewportSettleTimer1);
+    if (viewportSettleTimer2 !== null) window.clearTimeout(viewportSettleTimer2);
+    viewportSettleTimer1 = window.setTimeout(applyVisualViewport, 120);
+    viewportSettleTimer2 = window.setTimeout(applyVisualViewport, 350);
+  }
+
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', syncVisualViewport);
+    window.visualViewport.addEventListener('scroll', syncVisualViewport);
   }
   window.addEventListener('resize', syncVisualViewport);
+  window.addEventListener('orientationchange', syncVisualViewport);
+  terminalPoolEl.addEventListener('focusout', () => {
+    if (isMobileViewport()) {
+      syncVisualViewport();
+    }
+  });
 
   fullscreenBtn.addEventListener('click', () => {
     toggleFullscreen();

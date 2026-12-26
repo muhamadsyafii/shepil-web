@@ -459,8 +459,94 @@
         }
       });
 
+      this._attachTouchScroll(entry);
+
       this.entries.set(key, entry);
       return entry;
+    }
+
+    _attachTouchScroll(entry) {
+      let touchId = null;
+      let lastY = 0;
+      let accumPx = 0;
+
+      entry.paneEl.addEventListener(
+        'touchstart',
+        (event) => {
+          if (event.touches.length !== 1) {
+            touchId = null;
+            return;
+          }
+          const touch = event.touches[0];
+          touchId = touch.identifier;
+          lastY = touch.clientY;
+          accumPx = 0;
+        },
+        { passive: true }
+      );
+
+      entry.paneEl.addEventListener(
+        'touchmove',
+        (event) => {
+          if (touchId === null || event.touches.length !== 1) return;
+          let touch = null;
+          for (let i = 0; i < event.touches.length; i += 1) {
+            if (event.touches[i].identifier === touchId) {
+              touch = event.touches[i];
+              break;
+            }
+          }
+          if (!touch) return;
+
+          const deltaY = touch.clientY - lastY;
+          lastY = touch.clientY;
+          accumPx += deltaY;
+
+          const lineHeight = Math.max(12, Math.round(this._getPreferredFontSize() * 1.25));
+          const steps = Math.trunc(accumPx / lineHeight);
+          if (steps === 0) return;
+
+          accumPx -= steps * lineHeight;
+          // Swipe finger down (positive steps) -> scroll UP (negative lines)
+          const scrollDelta = -steps;
+
+          if (entry.term.buffer && entry.term.buffer.active && entry.term.buffer.active.type === 'alternate') {
+            // Inside fullscreen apps / tmux alt screen: send wheel escape sequence
+            if (entry.ws && entry.ws.readyState === WebSocket.OPEN) {
+              const btn = scrollDelta < 0 ? 64 : 65;
+              const count = Math.min(8, Math.abs(scrollDelta));
+              for (let k = 0; k < count; k += 1) {
+                entry.ws.send(JSON.stringify({ type: 'input', data: `\x1b[<${btn};1;1M` }));
+              }
+            }
+          } else {
+            entry.term.scrollLines(scrollDelta);
+          }
+
+          if (event.cancelable) {
+            event.preventDefault();
+          }
+        },
+        { passive: false }
+      );
+
+      entry.paneEl.addEventListener(
+        'touchend',
+        () => {
+          touchId = null;
+          accumPx = 0;
+        },
+        { passive: true }
+      );
+
+      entry.paneEl.addEventListener(
+        'touchcancel',
+        () => {
+          touchId = null;
+          accumPx = 0;
+        },
+        { passive: true }
+      );
     }
 
     _connect(entry) {
@@ -693,6 +779,12 @@
 
       const cols = entry.term.cols;
       const rows = entry.term.rows;
+      try {
+        // Force canvas repaint to eliminate blank horizontal strips after mobile keyboard close
+        entry.term.refresh(0, Math.max(0, rows - 1));
+      } catch {
+        // Ignore refresh race.
+      }
       if (
         entry.ws &&
         entry.ws.readyState === WebSocket.OPEN &&
