@@ -1,5 +1,6 @@
-# Dependencies
+# Dependencies & native build output
 node_modules/
+build/
 
 # Environment & secrets (NEVER commit .env)
 .env

@@ -25,7 +25,7 @@
 - **Two Terminal Modes:**
   - **`tmux` Sessions (Persistent at OS level):** Stay alive across browser refreshes, dropped connections, logouts, and server restarts. Automatically configured for 256-color output (`screen-256color`) even without `~/.tmux.conf`.
   - **Plain Shells (Persistent across browser refresh):** Managed in an authenticated per-session server pool with bounded scrollback replay (`256 KB`), so hitting `F5` / `Ctrl+Shift+R` keeps all open shells intact until you run `exit`, close them, or log out.
-- **Real Ubuntu Login (Linux PAM):** Verifies actual system username and password via `node-linux-pam` (`libpam0g`), blocks `root` by default, rejects non-interactive shells, and stores session state strictly in `HttpOnly; SameSite=Strict` cookies (no tokens in URLs or `localStorage`).
+- **Real Ubuntu Login (Linux PAM):** Verifies actual system username and password via a minimal built-in Node-API C addon (`native/pam_auth.c`, linked directly against `libpam0g` — zero deprecated wrappers), blocks `root` by default, rejects non-interactive shells, and stores session state strictly in `HttpOnly; SameSite=Strict` cookies (no tokens in URLs or `localStorage`).
 - **Modern Desktop & Mobile UX:**
   - Clean minimalist SVG icon toolbar, Dark/Light mode (`GitHub Dark`, `GitHub Light`, `Tokyo Night`, `Dracula`, `Monokai`), and adjustable font size (`A-` / `A+` / `Reset`).
   - Bilingual UI switch (**English** default / **Bahasa Indonesia**).
@@ -125,7 +125,7 @@ npm start
 
 Open `http://127.0.0.1:3000` and sign in with your Ubuntu username and password.
 
-> **Important:** When deploying to another Ubuntu PC, do **not** copy `node_modules/` or `.env`. Always run `npm install` on the target host so native addons (`node-pty`, `node-linux-pam`) compile against that machine's Node.js version and architecture.
+> **Important:** When deploying to another Ubuntu PC, do **not** copy `node_modules/`, `build/`, or `.env`. Always run `npm install` on the target host so native addons (`node-pty` and `native/pam_auth.c`) compile against that machine's Node.js version and architecture.
 
 ---
 

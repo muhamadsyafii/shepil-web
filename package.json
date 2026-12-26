@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Lightweight Web Multi-Terminal for Ubuntu tmux sessions with Linux PAM authentication",
   "main": "server/index.js",
+  "gypfile": true,
   "scripts": {
     "start": "node server/index.js",
     "check": "node --check server/index.js && node --check server/config.js && node --check server/auth.js && node --check server/sessions.js && node --check server/pty.js && node --check server/netstats.js && node --check public/js/i18n.js && node --check public/js/api.js && node --check public/js/modal.js && node --check public/js/terminal-manager.js && node --check public/js/app.js",
@@ -17,7 +18,6 @@
     "@xterm/xterm": "^6.0.0",
     "dotenv": "^16.6.1",
     "express": "^4.21.2",
-    "node-linux-pam": "^0.2.1",
     "node-pty": "^1.1.0",
     "ws": "^8.18.3"
   }

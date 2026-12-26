@@ -1,9 +1,31 @@
 'use strict';
 
 const crypto = require('crypto');
+const path = require('path');
 const { execFile } = require('child_process');
-const { pamAuthenticatePromise, pamErrors } = require('node-linux-pam');
 const { USERNAME_RE } = require('./config');
+
+// Standard Linux PAM return codes (<security/pam_appl.h>)
+const PAM_ERRORS = Object.freeze({
+  PAM_SUCCESS: 0,
+  PAM_PERM_DENIED: 6,
+  PAM_AUTH_ERR: 7,
+  PAM_CRED_INSUFFICIENT: 8,
+  PAM_AUTHINFO_UNAVAIL: 9,
+  PAM_USER_UNKNOWN: 10,
+  PAM_MAXTRIES: 11,
+  PAM_NEW_AUTHTOK_REQD: 12,
+  PAM_ACCT_EXPIRED: 13,
+  PAM_AUTHTOK_EXPIRED: 27,
+});
+
+let pamAddon = null;
+function getPamAddon() {
+  if (!pamAddon) {
+    pamAddon = require(path.join(__dirname, '..', 'build', 'Release', 'pam_auth.node'));
+  }
+  return pamAddon;
+}
 
 const NON_INTERACTIVE_SHELLS = new Set([
   '/usr/sbin/nologin',
@@ -90,32 +112,31 @@ function canProcessAccessUser(user) {
 
 async function verifyPamPassword({ username, password, serviceName, remoteHost = '' }) {
   try {
-    await pamAuthenticatePromise({
-      username,
-      password,
-      serviceName,
-      remoteHost,
-    });
-    return { ok: true };
-  } catch (err) {
-    const code = err && typeof err.code === 'number' ? err.code : null;
+    const result = await getPamAddon().authenticate(serviceName, username, password, remoteHost || '');
+    if (result && result.ok) {
+      return { ok: true };
+    }
+    const code = result && typeof result.code === 'number' ? result.code : null;
     if (
-      code === pamErrors.PAM_AUTH_ERR ||
-      code === pamErrors.PAM_USER_UNKNOWN ||
-      code === pamErrors.PAM_MAXTRIES ||
-      code === pamErrors.PAM_ACCT_EXPIRED ||
-      code === pamErrors.PAM_AUTHTOK_EXPIRED
+      code === PAM_ERRORS.PAM_AUTH_ERR ||
+      code === PAM_ERRORS.PAM_USER_UNKNOWN ||
+      code === PAM_ERRORS.PAM_MAXTRIES ||
+      code === PAM_ERRORS.PAM_ACCT_EXPIRED ||
+      code === PAM_ERRORS.PAM_AUTHTOK_EXPIRED ||
+      code === PAM_ERRORS.PAM_NEW_AUTHTOK_REQD
     ) {
       return { ok: false, reason: 'invalid_credentials', code };
     }
     if (
-      code === pamErrors.PAM_PERM_DENIED ||
-      code === pamErrors.PAM_CRED_INSUFFICIENT ||
-      code === pamErrors.PAM_AUTHINFO_UNAVAIL
+      code === PAM_ERRORS.PAM_PERM_DENIED ||
+      code === PAM_ERRORS.PAM_CRED_INSUFFICIENT ||
+      code === PAM_ERRORS.PAM_AUTHINFO_UNAVAIL
     ) {
       return { ok: false, reason: 'pam_unavailable', code };
     }
     return { ok: false, reason: 'pam_error', code };
+  } catch (err) {
+    return { ok: false, reason: 'pam_error', code: null, message: err && err.message };
   }
 }
 
