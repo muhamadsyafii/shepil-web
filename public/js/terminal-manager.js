@@ -449,6 +449,9 @@
         manualClose: false,
         reconnectAttempts: 0,
         reconnectTimer: null,
+        resizeSendTimer: null,
+        lastSentCols: 0,
+        lastSentRows: 0,
       };
 
       // Attach term.onData ONCE per session instance so reconnect never causes double-typing
@@ -568,9 +571,11 @@
       ws.addEventListener('open', () => {
         if (entry.ws !== ws) return;
         entry.reconnectAttempts = 0;
+        entry.lastSentCols = 0;
+        entry.lastSentRows = 0;
         this._cancelReconnect(entry);
         this._setEntryState(entry, 'connected');
-        this.fitEntry(entry, true);
+        this.fitEntry(entry, { immediate: true, forceSend: true });
       });
 
       ws.addEventListener('message', (event) => {
@@ -709,6 +714,10 @@
 
       entry.manualClose = true;
       this._cancelReconnect(entry);
+      if (entry.resizeSendTimer !== null) {
+        window.clearTimeout(entry.resizeSendTimer);
+        entry.resizeSendTimer = null;
+      }
       if (entry.ws) {
         try {
           entry.ws.close(1000, 'Detached from browser');
@@ -765,33 +774,59 @@
       return shells;
     }
 
-    fitEntry(entry, forceSend = false) {
+    _sendResizeNow(entry, forceSend = false) {
+      if (!entry || !entry.ws || entry.ws.readyState !== WebSocket.OPEN) return;
+      const cols = entry.term.cols;
+      const rows = entry.term.rows;
+      if (!forceSend && cols === entry.lastSentCols && rows === entry.lastSentRows) {
+        return;
+      }
+      entry.lastSentCols = cols;
+      entry.lastSentRows = rows;
+      entry.ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+    }
+
+    fitEntry(entry, options = false) {
+      // Backwards compatible with boolean forceSend signature
+      const opts = typeof options === 'boolean' ? { forceSend: options, immediate: options } : (options || {});
+      const forceSend = Boolean(opts.forceSend);
+      const immediate = Boolean(opts.immediate);
+
       if (!entry || entry.paneEl.classList.contains('is-hidden')) return;
       if (this.containerEl.clientWidth === 0 || this.containerEl.clientHeight === 0) return;
 
-      const prevCols = entry.term.cols;
-      const prevRows = entry.term.rows;
       try {
         entry.fitAddon.fit();
       } catch {
         return;
       }
 
-      const cols = entry.term.cols;
       const rows = entry.term.rows;
       try {
-        // Force canvas repaint to eliminate blank horizontal strips after mobile keyboard close
         entry.term.refresh(0, Math.max(0, rows - 1));
       } catch {
         // Ignore refresh race.
       }
-      if (
-        entry.ws &&
-        entry.ws.readyState === WebSocket.OPEN &&
-        (forceSend || cols !== prevCols || rows !== prevRows)
-      ) {
-        entry.ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+
+      if (!entry.ws || entry.ws.readyState !== WebSocket.OPEN) return;
+
+      // Debounce PTY SIGWINCH so mobile keyboard animations do not spam tmux/TUI apps
+      if (immediate) {
+        if (entry.resizeSendTimer !== null) {
+          window.clearTimeout(entry.resizeSendTimer);
+          entry.resizeSendTimer = null;
+        }
+        this._sendResizeNow(entry, forceSend);
+        return;
       }
+
+      if (entry.resizeSendTimer !== null) {
+        window.clearTimeout(entry.resizeSendTimer);
+      }
+      entry.resizeSendTimer = window.setTimeout(() => {
+        entry.resizeSendTimer = null;
+        this._sendResizeNow(entry, forceSend);
+      }, 200);
     }
 
     scheduleFitActive() {
@@ -802,7 +837,7 @@
         this.resizeRaf = null;
         const entry = this.getActiveEntry();
         if (entry) {
-          this.fitEntry(entry, true);
+          this.fitEntry(entry, { forceSend: false, immediate: false });
         }
       });
     }

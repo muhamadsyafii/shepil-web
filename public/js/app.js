@@ -465,11 +465,14 @@
   function syncMobileKeybarVisibility() {
     const hasActive = Boolean(terminalManager.getActiveEntry());
     const showBar = hasActive && isKeybarPreferredVisible();
+    const changed = mobileKeybar.hidden === showBar;
     mobileKeybar.hidden = !showBar;
     toggleKeybarBtn.classList.toggle('is-toggled', showBar);
     toggleKeybarBtn.setAttribute('aria-expanded', showBar ? 'true' : 'false');
     toggleKeybarBtn.setAttribute('aria-pressed', showBar ? 'true' : 'false');
-    terminalManager.scheduleFitActive();
+    if (changed) {
+      terminalManager.scheduleFitActive();
+    }
   }
 
   async function copyTextToClipboard(text) {
@@ -1660,10 +1663,9 @@
     }
   });
 
-  // Sync workspace height with visualViewport so mobile soft keyboard never covers
-  // the prompt or leaves a blank gap/line when dismissed.
-  let viewportSettleTimer1 = null;
-  let viewportSettleTimer2 = null;
+  let lastViewportWidth = window.innerWidth;
+  let lastKeyboardOpen = false;
+  let viewportSettleTimer = null;
 
   function applyVisualViewport() {
     if (window.visualViewport && isMobileViewport()) {
@@ -1681,29 +1683,47 @@
           window.scrollTo(0, 0);
         }
       }
+      lastKeyboardOpen = keyboardOpen;
     } else {
       workspaceView.style.top = '';
       workspaceView.style.height = '';
       workspaceView.style.bottom = '';
+      lastKeyboardOpen = false;
     }
 
     const showBackdrop = !state.sidebarCollapsed && isMobileViewport() && !workspaceView.hidden;
     sidebarBackdrop.hidden = !showBackdrop;
-    terminalManager.syncFontSize();
+
+    // Only sync responsive font size when viewport width actually changes (avoids churn during keyboard slide)
+    if (window.innerWidth !== lastViewportWidth) {
+      lastViewportWidth = window.innerWidth;
+      terminalManager.syncFontSize();
+    }
+
     syncMobileKeybarVisibility();
   }
 
   function syncVisualViewport() {
     applyVisualViewport();
-    if (viewportSettleTimer1 !== null) window.clearTimeout(viewportSettleTimer1);
-    if (viewportSettleTimer2 !== null) window.clearTimeout(viewportSettleTimer2);
-    viewportSettleTimer1 = window.setTimeout(applyVisualViewport, 120);
-    viewportSettleTimer2 = window.setTimeout(applyVisualViewport, 350);
+    if (viewportSettleTimer !== null) window.clearTimeout(viewportSettleTimer);
+    viewportSettleTimer = window.setTimeout(() => {
+      viewportSettleTimer = null;
+      applyVisualViewport();
+      const entry = terminalManager.getActiveEntry();
+      if (entry) {
+        // One clean immediate fit+resize once keyboard open/close animation has finished
+        terminalManager.fitEntry(entry, { immediate: true, forceSend: false });
+      }
+    }, 260);
   }
 
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', syncVisualViewport);
-    window.visualViewport.addEventListener('scroll', syncVisualViewport);
+    window.visualViewport.addEventListener('scroll', () => {
+      if (!lastKeyboardOpen && (window.scrollY !== 0 || window.scrollX !== 0)) {
+        window.scrollTo(0, 0);
+      }
+    });
   }
   window.addEventListener('resize', syncVisualViewport);
   window.addEventListener('orientationchange', syncVisualViewport);
