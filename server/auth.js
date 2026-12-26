@@ -235,10 +235,25 @@ class SessionStore {
         shell: user.shell,
       },
       createdAt: now,
+      lastActivityAt: now,
       expiresAt: now + this.ttlMs,
     };
     this.sessions.set(sid, record);
     return record;
+  }
+
+  touch(sid) {
+    const record = this.get(sid);
+    if (!record) return { renewed: false, record: null };
+    const now = Date.now();
+    record.lastActivityAt = now;
+    // Slide expiration once 25% of TTL has elapsed (avoids spamming Set-Cookie on every poll)
+    const remaining = record.expiresAt - now;
+    if (remaining < this.ttlMs * 0.75) {
+      record.expiresAt = now + this.ttlMs;
+      return { renewed: true, record };
+    }
+    return { renewed: false, record };
   }
 
   get(sid) {
@@ -335,6 +350,10 @@ function createRequireAuth(sessionStore, config) {
     const session = getSessionFromRequest(req, sessionStore, config);
     if (!session) {
       return res.status(401).json({ error: 'Sesi tidak valid atau telah berakhir. Silakan login kembali.' });
+    }
+    const touched = sessionStore.touch(session.sid);
+    if (touched.renewed) {
+      res.setHeader('Set-Cookie', buildSessionCookie(session.sid, config));
     }
     req.authSession = session;
     return next();

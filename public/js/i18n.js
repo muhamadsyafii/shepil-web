@@ -88,6 +88,12 @@
       keyAltModTitle: 'Toggle Alt untuk tombol berikutnya',
       keyHideTitle: 'Sembunyikan keyboard tambahan',
       keyMoreTitle: 'Tampilkan atau sembunyikan tombol lainnya',
+      keyTmuxPrev: '← Win',
+      keyTmuxNext: 'Win →',
+      keyTmuxNew: '+ Win',
+      keyTmuxPrevTitle: 'tmux: Window sebelumnya (Ctrl+B p)',
+      keyTmuxNextTitle: 'tmux: Window berikutnya (Ctrl+B n)',
+      keyTmuxNewTitle: 'tmux: Buat window baru (Ctrl+B c)',
 
       // Add terminal modal
       addModalTitle: 'Tambah Terminal',
@@ -276,6 +282,12 @@
       keyAltModTitle: 'Toggle Alt for next key',
       keyHideTitle: 'Hide extra keys',
       keyMoreTitle: 'Show or hide more keys',
+      keyTmuxPrev: '← Win',
+      keyTmuxNext: 'Win →',
+      keyTmuxNew: '+ Win',
+      keyTmuxPrevTitle: 'tmux: Previous window (Ctrl+B p)',
+      keyTmuxNextTitle: 'tmux: Next window (Ctrl+B n)',
+      keyTmuxNewTitle: 'tmux: New window (Ctrl+B c)',
 
       // Add terminal modal
       addModalTitle: 'Add Terminal',

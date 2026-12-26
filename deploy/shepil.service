@@ -1,0 +1,32 @@
+# Example systemd unit for SHEPIL (single-user mode, recommended)
+# Replace "ubuntu", "/opt/shepil", and "/usr/bin/node" (check `which node`) to match your machine.
+# Install to /etc/systemd/system/shepil.service then run:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now shepil
+
+[Unit]
+Description=SHEPIL - Web Multi-Terminal for tmux
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/shepil
+EnvironmentFile=/opt/shepil/.env
+ExecStart=/usr/bin/node /opt/shepil/server/index.js
+Restart=on-failure
+RestartSec=3
+
+# Baseline hardening (keep PrivateTmp=false so tmux sockets in /tmp/tmux-<uid> stay visible,
+# and RestrictSUIDSGID=false so pam_unix.so can invoke /usr/sbin/unix_chkpwd)
+PrivateTmp=false
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=false
+
+[Install]
+WantedBy=multi-user.target
+

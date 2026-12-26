@@ -27,6 +27,20 @@ const {
 const { attachWebSocketServer } = require('./pty');
 const { NetSpeedMonitor } = require('./netstats');
 
+function sanitizeLogField(value, maxLen = 64) {
+  return String(value ?? '-')
+    .replace(/[\r\n\t\x00-\x1f\x7f]/g, '')
+    .trim()
+    .slice(0, maxLen) || '-';
+}
+
+function auditLog(event, fields = {}) {
+  const pairs = Object.entries(fields)
+    .map(([key, val]) => `${key}=${sanitizeLogField(val)}`)
+    .join(' ');
+  console.log(`[audit] ${event}${pairs ? ` ${pairs}` : ''}`);
+}
+
 function createApp(config, deps = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -90,6 +104,13 @@ function createApp(config, deps = {}) {
       index: false,
     })
   );
+  app.use(
+    '/vendor/xterm-weblinks',
+    express.static(path.join(rootDir, 'node_modules', '@xterm', 'addon-web-links'), {
+      fallthrough: false,
+      index: false,
+    })
+  );
 
   app.post('/api/login', async (req, res) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -99,6 +120,7 @@ function createApp(config, deps = {}) {
 
     const limitCheck = rateLimiter.check(clientIp, username);
     if (!limitCheck.allowed) {
+      auditLog('login_rate_limited', { user: username || '-', ip: clientIp, retry_after: `${limitCheck.retryAfterSec}s` });
       res.setHeader('Retry-After', String(limitCheck.retryAfterSec));
       return res.status(429).json({
         error: `Terlalu banyak percobaan login gagal. Coba lagi dalam ${limitCheck.retryAfterSec} detik.`,
@@ -107,16 +129,19 @@ function createApp(config, deps = {}) {
 
     if (!isValidUsername(username) || !isValidPasswordInput(password)) {
       rateLimiter.recordFailure(clientIp, username);
+      auditLog('login_failed', { user: username || '-', ip: clientIp, reason: 'invalid_input' });
       return res.status(400).json({ error: 'Format username atau password tidak valid.' });
     }
 
     if (username === 'root' && !config.allowRootLogin) {
       rateLimiter.recordFailure(clientIp, username);
+      auditLog('login_failed', { user: 'root', ip: clientIp, reason: 'root_blocked' });
       return res.status(403).json({ error: 'Login sebagai root dinonaktifkan demi keamanan.' });
     }
 
     if (config.allowedUsers.size > 0 && !config.allowedUsers.has(username)) {
       rateLimiter.recordFailure(clientIp, username);
+      auditLog('login_failed', { user: username, ip: clientIp, reason: 'user_not_allowed' });
       return res.status(403).json({ error: 'Akun ini tidak diizinkan mengakses SHEPIL.' });
     }
 
@@ -130,15 +155,18 @@ function createApp(config, deps = {}) {
 
     if (!systemUser || !isInteractiveShell(systemUser.shell)) {
       rateLimiter.recordFailure(clientIp, username);
+      auditLog('login_failed', { user: username, ip: clientIp, reason: 'unknown_or_noninteractive' });
       return res.status(401).json({ error: 'Username atau password Ubuntu salah.' });
     }
 
     if (systemUser.uid === 0 && !config.allowRootLogin) {
       rateLimiter.recordFailure(clientIp, username);
+      auditLog('login_failed', { user: username, ip: clientIp, reason: 'uid0_blocked' });
       return res.status(403).json({ error: 'Login sebagai root dinonaktifkan demi keamanan.' });
     }
 
     if (!canProcessAccessUser(systemUser)) {
+      auditLog('login_failed', { user: username, ip: clientIp, reason: 'uid_mismatch' });
       return res.status(403).json({
         error: 'Server berjalan tanpa hak akses untuk akun tersebut (lihat dokumentasi multi-user di README.md).',
       });
@@ -154,16 +182,19 @@ function createApp(config, deps = {}) {
     if (!pamResult.ok) {
       if (pamResult.reason === 'pam_unavailable' || pamResult.reason === 'pam_error') {
         console.error(`[auth] PAM error for ${systemUser.username}: reason=${pamResult.reason} code=${pamResult.code}`);
+        auditLog('login_failed', { user: systemUser.username, ip: clientIp, reason: pamResult.reason });
         return res.status(500).json({
           error: 'Layanan autentikasi PAM tidak dapat memverifikasi kredensial. Periksa konfigurasi izin server.',
         });
       }
       rateLimiter.recordFailure(clientIp, username);
+      auditLog('login_failed', { user: systemUser.username, ip: clientIp, reason: 'bad_password' });
       return res.status(401).json({ error: 'Username atau password Ubuntu salah.' });
     }
 
     rateLimiter.clear(clientIp, username);
     const session = sessionStore.create(systemUser);
+    auditLog('login_success', { user: session.user.username, ip: clientIp });
     res.setHeader('Set-Cookie', buildSessionCookie(session.sid, config));
     return res.status(200).json({
       username: session.user.username,
@@ -172,6 +203,7 @@ function createApp(config, deps = {}) {
   });
 
   app.post('/api/logout', (req, res) => {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const cookies = req.headers.cookie || '';
     const match = cookies
       .split(';')
@@ -180,9 +212,13 @@ function createApp(config, deps = {}) {
 
     if (match) {
       const sid = decodeURIComponent(match.slice(config.sessionCookieName.length + 1));
+      const existing = sessionStore.get(sid);
       sessionStore.delete(sid);
       if (wsController) {
         wsController.closeSessionsForSid(sid);
+      }
+      if (existing) {
+        auditLog('logout', { user: existing.user.username, ip: clientIp });
       }
     }
 

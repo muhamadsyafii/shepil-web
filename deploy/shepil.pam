@@ -1,0 +1,7 @@
+# /etc/pam.d/shepil
+# Minimal PAM profile for Ubuntu user authentication in SHEPIL
+# Install with: sudo cp deploy/shepil.pam /etc/pam.d/shepil && sudo chmod 644 /etc/pam.d/shepil
+
+@include common-auth
+@include common-account
+

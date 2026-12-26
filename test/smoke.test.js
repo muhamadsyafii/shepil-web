@@ -108,6 +108,19 @@ test('session cookie enforces HttpOnly, SameSite=Strict, and optional Secure', (
 
   const parsed = parseCookies(`foo=bar; nxshell_sid=${'c'.repeat(64)}`);
   assert.equal(parsed.nxshell_sid, 'c'.repeat(64));
+
+  // Sliding session expiration renews only once remaining TTL drops below 75%
+  const store = new SessionStore({ ttlMs: 1000 });
+  try {
+    const rec = store.create({ username: 'u', uid: 1000, gid: 1000, home: '/tmp', shell: '/bin/bash' });
+    assert.equal(store.touch(rec.sid).renewed, false);
+    rec.expiresAt = Date.now() + 500;
+    const slid = store.touch(rec.sid);
+    assert.equal(slid.renewed, true);
+    assert.ok(slid.record.expiresAt > Date.now() + 800);
+  } finally {
+    store.dispose();
+  }
 });
 
 test('terminal mode validation and shell launch resolution work correctly', () => {
@@ -224,6 +237,8 @@ test('REST API enforces auth, root block, rate limit, logout, and serves local x
     assert.equal(xtermCssRes.status, 200);
     const searchJsRes = await fetch(`${ctx.baseUrl}/vendor/xterm-search/lib/addon-search.js`);
     assert.equal(searchJsRes.status, 200);
+    const webLinksJsRes = await fetch(`${ctx.baseUrl}/vendor/xterm-weblinks/lib/addon-web-links.js`);
+    assert.equal(webLinksJsRes.status, 200);
     const manifestRes = await fetch(`${ctx.baseUrl}/manifest.webmanifest`);
     assert.equal(manifestRes.status, 200);
     const iconRes = await fetch(`${ctx.baseUrl}/icons/icon-192.png`);

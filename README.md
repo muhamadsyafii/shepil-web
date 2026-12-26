@@ -57,8 +57,8 @@ shepil/
 ├── LICENSE                      # MIT License
 ├── package.json                 # Dependencies and scripts (start, check, test)
 ├── deploy/
-│   ├── nxshell.pam              # Minimal /etc/pam.d/nxshell profile
-│   └── nxshell.service          # systemd unit template (auto-start on boot)
+│   ├── shepil.pam               # Minimal /etc/pam.d/shepil profile
+│   └── shepil.service           # systemd unit template (auto-start on boot)
 ├── server/
 │   ├── config.js                # .env loader & strict validators
 │   ├── auth.js                  # Linux PAM, getent lookup, rate limiter, cookies
@@ -140,7 +140,7 @@ Open `http://127.0.0.1:3000` and sign in with your Ubuntu username and password.
 | `ALLOWED_ORIGINS` | *(empty)* | Optional comma-separated exact origins for WebSocket `Origin` checks (e.g. `https://shepil.pilkupil.my.id`). When empty, `Origin` host must exactly match request `Host`. |
 | `SESSION_COOKIE_NAME` | `nxshell_sid` | Name of the `HttpOnly; SameSite=Strict` session cookie. |
 | `SESSION_TTL_HOURS` | `12` | Session lifetime in hours (`1–168`). |
-| `PAM_SERVICE` | `login` | Service name under `/etc/pam.d/`. Using `nxshell` with `deploy/nxshell.pam` is recommended. |
+| `PAM_SERVICE` | `login` | Service name under `/etc/pam.d/`. Using `shepil` with `deploy/shepil.pam` is recommended. |
 | `ALLOW_ROOT_LOGIN` | `false` | Blocks `root` login when `false`. |
 | `ALLOWED_USERS` | *(empty)* | Optional comma-separated Ubuntu usernames allowed to sign in. Strongly recommended in single-user setups. |
 | `LOGIN_RATE_LIMIT_MAX` | `5` | Maximum failed login attempts per IP / IP+username before returning `429`. |
@@ -156,10 +156,10 @@ Open `http://127.0.0.1:3000` and sign in with your Ubuntu username and password.
 
 1. Install the minimal PAM profile (only `@include common-auth` and `@include common-account`, avoiding TTY-only rules in `/etc/pam.d/login`):
    ```bash
-   sudo cp deploy/nxshell.pam /etc/pam.d/nxshell
-   sudo chmod 644 /etc/pam.d/nxshell
+   sudo cp deploy/shepil.pam /etc/pam.d/shepil
+   sudo chmod 644 /etc/pam.d/shepil
    ```
-2. Set `PAM_SERVICE=nxshell` and `ALLOWED_USERS=<your_user>` in `.env`.
+2. Set `PAM_SERVICE=shepil` and `ALLOWED_USERS=<your_user>` in `.env`.
 3. Run the server **as `<your_user>`** (not `root`). On Ubuntu, `/usr/sbin/unix_chkpwd` is `setgid shadow`, so `pam_unix.so` can verify the running user's own password without elevating Node.js to `root`.
 
 ### Option B — Multi-User Mode
@@ -183,7 +183,7 @@ which node
 Copy and edit the provided unit template:
 
 ```bash
-sudo cp deploy/nxshell.service /etc/systemd/system/shepil.service
+sudo cp deploy/shepil.service /etc/systemd/system/shepil.service
 sudo nano /etc/systemd/system/shepil.service
 ```
 

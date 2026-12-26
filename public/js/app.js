@@ -45,6 +45,9 @@
     UNDERSCORE: '_',
     COLON: ':',
     QUOTE: '"',
+    TMUX_PREV: '\x02p',
+    TMUX_NEXT: '\x02n',
+    TMUX_NEW: '\x02c',
   };
 
   function isMobileViewport() {
@@ -120,6 +123,7 @@
   const toggleKeybarBtn = document.getElementById('toggle-keybar-btn');
   const keybarMoreBtn = document.getElementById('keybar-more-btn');
   const keybarMorePanel = document.getElementById('keybar-more-panel');
+  const keybarTmuxRow = document.getElementById('keybar-tmux-row');
   const keybarToast = document.getElementById('keybar-toast');
   const searchBar = document.getElementById('search-bar');
   const searchInput = document.getElementById('search-input');
@@ -211,6 +215,45 @@
     uiMode: 'dark',
     netTimer: null,
   };
+
+  const PREFS_COOKIE_NAME = 'shepil_prefs';
+
+  function readUiPrefs() {
+    const rawCookie = document.cookie || '';
+    const match = rawCookie
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${PREFS_COOKIE_NAME}=`));
+    if (!match) return {};
+    try {
+      const parsed = JSON.parse(decodeURIComponent(match.slice(PREFS_COOKIE_NAME.length + 1)));
+      if (!parsed || typeof parsed !== 'object') return {};
+      const safe = {};
+      if (parsed.lang === 'en' || parsed.lang === 'id') safe.lang = parsed.lang;
+      if (parsed.uiMode === 'dark' || parsed.uiMode === 'light') safe.uiMode = parsed.uiMode;
+      if (typeof parsed.termTheme === 'string' && /^[a-z-]{1,32}$/.test(parsed.termTheme)) {
+        safe.termTheme = parsed.termTheme;
+      }
+      if (Number.isInteger(parsed.fontSize) && parsed.fontSize >= 10 && parsed.fontSize <= 22) {
+        safe.fontSize = parsed.fontSize;
+      }
+      return safe;
+    } catch {
+      return {};
+    }
+  }
+
+  function saveUiPrefs() {
+    const payload = {
+      lang: window.NxI18n.getLang(),
+      uiMode: state.uiMode,
+      termTheme: terminalManager.getThemeId(),
+      fontSize: typeof terminalManager.customFontSize === 'number' ? terminalManager.customFontSize : null,
+    };
+    const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie =
+      `${PREFS_COOKIE_NAME}=${encodeURIComponent(JSON.stringify(payload))}; Path=/; SameSite=Strict; Max-Age=31536000${secureFlag}`;
+  }
 
   function formatSpeed(bps) {
     const val = Number.isFinite(bps) && bps > 0 ? bps : 0;
@@ -451,6 +494,9 @@
     if (mmReconnectBtn) mmReconnectBtn.disabled = false;
     if (mmDetachBtn) mmDetachBtn.disabled = false;
     if (mmDetachLabel) mmDetachLabel.textContent = detachLabel;
+    if (keybarTmuxRow) {
+      keybarTmuxRow.hidden = activeEntry.mode !== 'tmux';
+    }
     emptyStateEl.hidden = true;
     syncMobileKeybarVisibility();
   }
@@ -609,6 +655,7 @@
       card.addEventListener('click', () => {
         terminalManager.setTheme(theme.id);
         renderThemePicker();
+        saveUiPrefs();
       });
 
       const swatch = document.createElement('span');
@@ -1612,6 +1659,7 @@
   // Event Listeners — Language Switch (ID / EN)
   function toggleLanguage() {
     applyLanguage(window.NxI18n.getLang() === 'id' ? 'en' : 'id');
+    saveUiPrefs();
   }
   uiLangBtn.addEventListener('click', toggleLanguage);
   loginLangBtn.addEventListener('click', toggleLanguage);
@@ -1619,11 +1667,18 @@
   // Event Listeners — Dark / Light Mode Toggle
   function toggleUiMode() {
     applyUiMode(state.uiMode === 'light' ? 'dark' : 'light');
+    saveUiPrefs();
   }
   uiThemeBtn.addEventListener('click', toggleUiMode);
   loginThemeBtn.addEventListener('click', toggleUiMode);
-  modeDarkBtn.addEventListener('click', () => applyUiMode('dark'));
-  modeLightBtn.addEventListener('click', () => applyUiMode('light'));
+  modeDarkBtn.addEventListener('click', () => {
+    applyUiMode('dark');
+    saveUiPrefs();
+  });
+  modeLightBtn.addEventListener('click', () => {
+    applyUiMode('light');
+    saveUiPrefs();
+  });
 
   // Event Listeners — Appearance Modal (Font Size & Themes)
   appearanceBtn.addEventListener('click', openAppearanceModal);
@@ -1635,14 +1690,17 @@
   fontDecBtn.addEventListener('click', () => {
     terminalManager.adjustFontSize(-1);
     syncFontSizeLabel();
+    saveUiPrefs();
   });
   fontIncBtn.addEventListener('click', () => {
     terminalManager.adjustFontSize(1);
     syncFontSizeLabel();
+    saveUiPrefs();
   });
   fontResetBtn.addEventListener('click', () => {
     terminalManager.resetFontSize();
     syncFontSizeLabel();
+    saveUiPrefs();
   });
 
   // Event Listeners — Rename Modal
@@ -1954,7 +2012,19 @@
 
   // Initial session check
   async function init() {
-    applyLanguage('en');
+    const prefs = readUiPrefs();
+    applyLanguage(prefs.lang || 'en');
+    if (prefs.uiMode) {
+      applyUiMode(prefs.uiMode, { syncTerminal: false });
+    }
+    if (prefs.termTheme) {
+      terminalManager.setTheme(prefs.termTheme);
+    } else if (prefs.uiMode === 'light') {
+      terminalManager.setTheme('github-light');
+    }
+    if (typeof prefs.fontSize === 'number') {
+      terminalManager.setFontSize(prefs.fontSize);
+    }
     try {
       const me = await window.NxApi.getMe();
       showWorkspaceView(me.username, me.hostname);

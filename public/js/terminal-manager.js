@@ -472,6 +472,20 @@
         term.loadAddon(searchAddon);
       }
 
+      if (window.WebLinksAddon && typeof window.WebLinksAddon.WebLinksAddon === 'function') {
+        const webLinksAddon = new window.WebLinksAddon.WebLinksAddon((_event, uri) => {
+          try {
+            const parsed = new URL(uri);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              window.open(parsed.href, '_blank', 'noopener,noreferrer');
+            }
+          } catch {
+            // Ignore malformed URLs.
+          }
+        });
+        term.loadAddon(webLinksAddon);
+      }
+
       term.open(paneEl);
 
       const entry = {

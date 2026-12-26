@@ -1507,6 +1507,10 @@ input::placeholder {
   width: 100%;
 }
 
+.keybar-grid-tmux {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .keybar-grid-clipboard {
   grid-template-columns: 0.75fr 1fr 1fr;
 }
