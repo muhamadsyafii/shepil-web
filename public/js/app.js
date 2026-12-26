@@ -1664,17 +1664,39 @@
   });
 
   let lastViewportWidth = window.innerWidth;
+  let baseMobileHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   let lastKeyboardOpen = false;
   let viewportSettleTimer = null;
 
   function applyVisualViewport() {
-    if (window.visualViewport && isMobileViewport()) {
+    const mobile = isMobileViewport();
+    const widthChanged = Math.abs(window.innerWidth - lastViewportWidth) > 2;
+
+    if (widthChanged) {
+      lastViewportWidth = window.innerWidth;
+      baseMobileHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      terminalManager.syncFontSize();
+    }
+
+    if (window.visualViewport && mobile) {
       const vv = window.visualViewport;
-      const keyboardOpen = window.innerHeight - vv.height > 100;
+      if (vv.height > baseMobileHeight) {
+        baseMobileHeight = vv.height;
+      }
+      const keyboardOpen = baseMobileHeight - vv.height > 120;
+
       if (keyboardOpen) {
+        // Freeze PTY resize while soft keyboard is open so tmux/Claude Code
+        // never receives SIGWINCH or redraws smeared footer lines on keyboard hide
+        terminalManager.setResizePaused(true);
         workspaceView.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
         workspaceView.style.height = `${Math.round(vv.height)}px`;
         workspaceView.style.bottom = 'auto';
+        if (!lastKeyboardOpen) {
+          window.requestAnimationFrame(() => {
+            terminalManager.scrollToBottomActive();
+          });
+        }
       } else {
         workspaceView.style.top = '';
         workspaceView.style.height = '';
@@ -1682,24 +1704,23 @@
         if (window.scrollY !== 0 || window.scrollX !== 0) {
           window.scrollTo(0, 0);
         }
+        terminalManager.setResizePaused(false);
+        if (lastKeyboardOpen) {
+          // Repaint cleanly after Android Back dismisses keyboard (no PTY SIGWINCH)
+          terminalManager.refreshActive();
+        }
       }
       lastKeyboardOpen = keyboardOpen;
     } else {
+      terminalManager.setResizePaused(false);
       workspaceView.style.top = '';
       workspaceView.style.height = '';
       workspaceView.style.bottom = '';
       lastKeyboardOpen = false;
     }
 
-    const showBackdrop = !state.sidebarCollapsed && isMobileViewport() && !workspaceView.hidden;
+    const showBackdrop = !state.sidebarCollapsed && mobile && !workspaceView.hidden;
     sidebarBackdrop.hidden = !showBackdrop;
-
-    // Only sync responsive font size when viewport width actually changes (avoids churn during keyboard slide)
-    if (window.innerWidth !== lastViewportWidth) {
-      lastViewportWidth = window.innerWidth;
-      terminalManager.syncFontSize();
-    }
-
     syncMobileKeybarVisibility();
   }
 
@@ -1709,10 +1730,12 @@
     viewportSettleTimer = window.setTimeout(() => {
       viewportSettleTimer = null;
       applyVisualViewport();
-      const entry = terminalManager.getActiveEntry();
-      if (entry) {
-        // One clean immediate fit+resize once keyboard open/close animation has finished
-        terminalManager.fitEntry(entry, { immediate: true, forceSend: false });
+      if (!lastKeyboardOpen) {
+        terminalManager.refreshActive();
+        const entry = terminalManager.getActiveEntry();
+        if (entry) {
+          terminalManager.fitEntry(entry, { immediate: true, forceSend: false });
+        }
       }
     }, 260);
   }

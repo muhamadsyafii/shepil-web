@@ -333,7 +333,15 @@ function createApp(config, deps = {}) {
     return res.status(404).json({ error: 'Endpoint tidak ditemukan.' });
   });
 
-  app.use(express.static(path.join(rootDir, 'public')));
+  app.use(
+    express.static(path.join(rootDir, 'public'), {
+      setHeaders(res, filePath) {
+        if (/\.(html|js|css)$/i.test(filePath)) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })
+  );
 
   // Error handler for malformed JSON bodies, etc.
   app.use((err, _req, res, _next) => {

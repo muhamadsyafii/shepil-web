@@ -4,7 +4,7 @@ const path = require('path');
 const { WebSocketServer, WebSocket } = require('ws');
 const pty = require('node-pty');
 const { getSessionFromRequest, canProcessAccessUser } = require('./auth');
-const { isValidSessionName, buildUserEnv } = require('./sessions');
+const { isValidSessionName, buildUserEnv, scrollTmuxSession } = require('./sessions');
 
 const MIN_COLS = 2;
 const MAX_COLS = 500;
@@ -539,6 +539,19 @@ function attachWebSocketServer({ server, sessionStore, config }) {
         } catch {
           // Ignore resize race while PTY is exiting.
         }
+        return;
+      }
+
+      if (msg.type === 'scroll' && entry.mode === 'tmux') {
+        const direction = msg.direction === 'down' ? 'down' : 'up';
+        const lines = clampDimension(msg.lines, 1, 20, 3);
+        if (entry.scrolling) return;
+        entry.scrolling = true;
+        scrollTmuxSession(user, entry.sessionName, direction, lines)
+          .catch(() => {})
+          .finally(() => {
+            entry.scrolling = false;
+          });
         return;
       }
 

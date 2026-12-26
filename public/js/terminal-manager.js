@@ -157,6 +157,7 @@
       this.onModifiersChange = null;
       this.themeId = 'github-dark';
       this.customFontSize = null; // null = responsive default (12 mobile / 13 desktop)
+      this.resizePaused = false;
 
       this.resizeObserver = new ResizeObserver(() => {
         this.scheduleFitActive();
@@ -351,6 +352,35 @@
       if (entry) entry.term.focus();
     }
 
+    setResizePaused(paused) {
+      this.resizePaused = Boolean(paused);
+    }
+
+    refreshActive() {
+      const entry = this.getActiveEntry();
+      if (!entry) return;
+      try {
+        entry.term.refresh(0, Math.max(0, entry.term.rows - 1));
+      } catch {
+        // Ignore refresh errors.
+      }
+    }
+
+    scrollToBottomActive() {
+      const entry = this.getActiveEntry();
+      if (!entry) return;
+      try {
+        entry.term.scrollToBottom();
+      } catch {
+        // Ignore scroll errors.
+      }
+      entry.paneEl.scrollTop = entry.paneEl.scrollHeight;
+      const viewport = entry.paneEl.querySelector('.xterm-viewport');
+      if (viewport) {
+        viewport.scrollTop = viewport.scrollHeight;
+      }
+    }
+
     syncFontSize() {
       const targetSize = this._getPreferredFontSize();
       for (const entry of this.entries.values()) {
@@ -513,8 +543,20 @@
           // Swipe finger down (positive steps) -> scroll UP (negative lines)
           const scrollDelta = -steps;
 
-          if (entry.term.buffer && entry.term.buffer.active && entry.term.buffer.active.type === 'alternate') {
-            // Inside fullscreen apps / tmux alt screen: send wheel escape sequence
+          if (entry.mode === 'tmux') {
+            // tmux owns scrollback inside its own server buffer (not xterm.js)
+            if (entry.term.buffer && entry.term.buffer.active && entry.term.buffer.active.baseY > 0) {
+              entry.term.scrollLines(scrollDelta);
+            } else if (entry.ws && entry.ws.readyState === WebSocket.OPEN) {
+              entry.ws.send(
+                JSON.stringify({
+                  type: 'scroll',
+                  direction: scrollDelta < 0 ? 'up' : 'down',
+                  lines: Math.min(20, Math.max(1, Math.abs(scrollDelta) * 2)),
+                })
+              );
+            }
+          } else if (entry.term.buffer && entry.term.buffer.active && entry.term.buffer.active.type === 'alternate') {
             if (entry.ws && entry.ws.readyState === WebSocket.OPEN) {
               const btn = scrollDelta < 0 ? 64 : 65;
               const count = Math.min(8, Math.abs(scrollDelta));
@@ -792,6 +834,7 @@
       const forceSend = Boolean(opts.forceSend);
       const immediate = Boolean(opts.immediate);
 
+      if (this.resizePaused) return;
       if (!entry || entry.paneEl.classList.contains('is-hidden')) return;
       if (this.containerEl.clientWidth === 0 || this.containerEl.clientHeight === 0) return;
 

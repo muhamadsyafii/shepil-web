@@ -191,6 +191,44 @@ async function renameTmuxSession(user, oldName, newName, options = {}) {
   }
 }
 
+async function scrollTmuxSession(user, sessionName, direction, lines = 3, options = {}) {
+  if (!isValidSessionName(sessionName)) {
+    throw new Error('Nama sesi tmux tidak valid.');
+  }
+  const safeLines = Math.min(20, Math.max(1, Number.parseInt(String(lines || 3), 10) || 3));
+  const target = `=${sessionName}:`;
+  const isUp = direction !== 'down';
+
+  let inMode = false;
+  try {
+    const { stdout } = await execTmux(user, ['display-message', '-p', '-t', target, '#{pane_in_mode}'], options);
+    inMode = stdout.trim() === '1';
+  } catch (err) {
+    if (isSessionNotFoundError(err)) return { ok: false, reason: 'not_found' };
+    throw err;
+  }
+
+  if (!isUp && !inMode) {
+    // Already at the live bottom of the pane; nothing to scroll down
+    return { ok: true, inMode: false };
+  }
+
+  try {
+    if (isUp && !inMode) {
+      await execTmux(user, ['copy-mode', '-e', '-t', target], options);
+    }
+    await execTmux(
+      user,
+      ['send-keys', '-t', target, '-X', '-N', String(safeLines), isUp ? 'scroll-up' : 'scroll-down'],
+      options
+    );
+    return { ok: true, inMode: true };
+  } catch (err) {
+    if (isSessionNotFoundError(err)) return { ok: false, reason: 'not_found' };
+    throw err;
+  }
+}
+
 async function killTmuxSession(user, sessionName, options = {}) {
   if (!isValidSessionName(sessionName)) {
     const err = new Error('Nama sesi tmux harus 1–32 karakter (huruf, angka, _, -).');
@@ -220,6 +258,7 @@ module.exports = {
   ensureTmux256Color,
   createTmuxSession,
   renameTmuxSession,
+  scrollTmuxSession,
   killTmuxSession,
 };
 

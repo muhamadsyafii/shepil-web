@@ -21,6 +21,7 @@ const {
   listTmuxSessions,
   createTmuxSession,
   renameTmuxSession,
+  scrollTmuxSession,
   tmuxSessionExists,
   killTmuxSession,
 } = require('../server/sessions');
@@ -496,6 +497,15 @@ test('tmux helpers work cleanly on an isolated socket without touching user sess
     assert.equal(renamedTmux.session, 'beta');
     assert.equal(await tmuxSessionExists(user, 'alpha2', { socketName }), false);
     assert.equal(await tmuxSessionExists(user, 'beta', { socketName }), true);
+
+    // Server-side tmux scroll handles down-when-not-in-mode safely and up enters copy-mode
+    const downIdle = await scrollTmuxSession(user, 'beta', 'down', 5, { socketName });
+    assert.equal(downIdle.ok, true);
+    assert.equal(downIdle.inMode, false);
+    const upRes = await scrollTmuxSession(user, 'beta', 'up', 5, { socketName });
+    assert.equal(upRes.ok, true);
+    assert.equal(upRes.inMode, true);
+    await scrollTmuxSession(user, 'beta', 'down', 20, { socketName });
 
     await killTmuxSession(user, 'beta', { socketName });
     assert.deepEqual(await listTmuxSessions(user, { socketName }), []);
