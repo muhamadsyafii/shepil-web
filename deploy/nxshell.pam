@@ -1,0 +1,7 @@
+# /etc/pam.d/nxshell
+# Konfigurasi PAM minimal untuk verifikasi password user Ubuntu oleh NX Shell
+# Pasang dengan: sudo cp deploy/nxshell.pam /etc/pam.d/nxshell && sudo chmod 644 /etc/pam.d/nxshell
+
+@include common-auth
+@include common-account
+

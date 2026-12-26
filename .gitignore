@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets (NEVER commit .env)
+.env
+.env.*
+!.env.example
+
+# Logs & runtime files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.pid
+*.seed
+*.pid.lock
+
+# TLS keys / certificates
+*.pem
+*.key
+*.crt
+*.cert
+
+# Testing & coverage
+coverage/
+.nyc_output/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+tmp/
+temp/
+
+# Internal specification notes
+analisa_spesifikasi_pengerjaan_nx_shell.md

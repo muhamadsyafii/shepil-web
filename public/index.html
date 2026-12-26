@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#161b22">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>SHEPIL — Web Multi-Terminal tmux</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/vendor/xterm/css/xterm.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Halaman Login -->
+  <main id="login-view" class="login-view" aria-labelledby="login-title">
+    <div class="login-corner-controls">
+      <button
+        id="login-lang-btn"
+        type="button"
+        class="icon-btn lang-btn"
+        title="Ganti bahasa ke English"
+        aria-label="Ganti bahasa ke English"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M2 12h20"></path>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+        <span class="lang-code">EN</span>
+      </button>
+      <button
+        id="login-theme-btn"
+        type="button"
+        class="icon-btn"
+        title="Ganti ke mode terang"
+        aria-label="Ganti ke mode terang"
+        aria-pressed="false"
+      >
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+    <section class="login-card">
+      <div class="login-brand">
+        <img class="brand-logo" src="/icons/icon.svg" width="52" height="52" alt="SHEPIL logo">
+        <h1 id="login-title" class="login-title">SHEPIL</h1>
+        <p class="login-subtitle" data-i18n="loginSubtitle">Masuk dengan akun user Ubuntu</p>
+      </div>
+
+      <form id="login-form" class="login-form" autocomplete="on" novalidate>
+        <div class="form-field">
+          <label for="login-username" data-i18n="loginUsernameLabel">Username Ubuntu</label>
+          <input
+            id="login-username"
+            name="username"
+            type="text"
+            inputmode="text"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="mis. ubuntu"
+            data-i18n-placeholder="loginUsernamePlaceholder"
+            required
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="login-password" data-i18n="loginPasswordLabel">Password</label>
+          <div class="password-field-wrap">
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Masukkan password akun"
+              data-i18n-placeholder="loginPasswordPlaceholder"
+              required
+            >
+            <button
+              id="toggle-password-btn"
+              type="button"
+              class="password-toggle-btn"
+              aria-label="Tampilkan password"
+              aria-pressed="false"
+              title="Tampilkan atau sembunyikan password"
+            >
+              <svg id="icon-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="icon-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                <line x1="2" y1="2" x2="22" y2="22"></line>
+                <path d="M9.9 9.9a3 3 0 0 0 4.24 4.24"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <p id="login-error" class="form-error" role="alert" aria-live="polite" hidden></p>
+
+        <button id="login-submit" type="submit" class="btn btn-primary btn-block" data-i18n="loginSubmit">
+          Masuk
+        </button>
+      </form>
+
+      <footer class="login-footer">
+        <span class="pam-badge" data-i18n="loginPamBadge">Linux PAM Authentication</span>
+        <span class="pam-badge"> · by pilkupil.my.id</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Workspace 2 Kolom -->
+  <div id="workspace-view" class="workspace" hidden>
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden aria-hidden="true"></div>
+    <!-- Sidebar Kiri -->
+    <aside id="sidebar" class="sidebar" aria-label="Daftar terminal">
+      <div class="sidebar-header">
+        <div class="sidebar-title-group">
+          <img class="brand-logo brand-logo-sm" src="/icons/icon.svg" width="26" height="26" alt="SHEPIL logo">
+          <h2 class="sidebar-title">SHEPIL</h2>
+        </div>
+        <button id="refresh-sessions-btn" type="button" class="icon-btn" title="Muat ulang daftar sesi" aria-label="Refresh daftar sesi" data-i18n-title="refreshSessions" data-i18n-aria="refreshSessions">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="add-terminal-btn" type="button" class="btn btn-primary btn-block" data-i18n="addTerminal">
+          + Tambah Terminal
+        </button>
+      </div>
+
+      <p id="sidebar-feedback" class="sidebar-feedback" role="status" aria-live="polite" hidden></p>
+
+      <div class="sidebar-scroll">
+        <div class="sidebar-section">
+          <div class="sidebar-section-label" data-i18n="sectionTmux">Sesi tmux</div>
+          <div id="sessions-list" class="sessions-list" role="list" aria-label="Daftar sesi tmux aktif"></div>
+        </div>
+
+        <div id="shells-section" class="sidebar-section" hidden>
+          <div class="sidebar-section-label" data-i18n="sectionShell">Terminal Biasa</div>
+          <div id="shells-list" class="sessions-list" role="list" aria-label="Daftar terminal biasa aktif"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer-wrap">
+        <div class="sidebar-footer">
+          <div id="user-host-label" class="user-host-label" title="">-</div>
+          <button id="logout-btn" type="button" class="btn btn-danger-outline btn-sm" data-i18n="logout">
+            Logout
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area Kanan (Topbar + Terminal) -->
+    <section id="main-area" class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            id="toggle-sidebar-btn"
+            type="button"
+            class="icon-btn"
+            title="Tampilkan atau sembunyikan sidebar"
+            aria-label="Toggle sidebar"
+            aria-controls="sidebar"
+            aria-expanded="true"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
+          <span id="active-session-title" class="active-session-title">Tidak ada sesi aktif</span>
+          <span id="active-mode-badge" class="mode-badge" hidden>tmux</span>
+          <span id="connection-badge" class="status-badge status-idle" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connection-badge-text">Idle</span>
+          </span>
+          <span id="net-speed-meter" class="net-speed-meter" title="Live host network speed" aria-label="Live network speed">
+            <span class="net-down">↓ <span class="net-rx-val">0 B/s</span></span>
+            <span class="net-up">↑ <span class="net-tx-val">0 B/s</span></span>
+          </span>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-desktop-controls">
+            <div class="topbar-group">
+              <button
+                id="toggle-search-btn"
+                type="button"
+                class="icon-btn"
+                title="Cari di terminal (Ctrl+Shift+F)"
+                aria-label="Cari di terminal"
+                aria-controls="search-bar"
+                aria-expanded="false"
+                disabled
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                </svg>
+              </button>
+              <button
+                id="appearance-btn"
+                type="button"
+                class="icon-btn"
+                title="Tema & ukuran font"
+                aria-label="Tema dan ukuran font"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="13.5" cy="6.5" r="1"></circle>
+                  <circle cx="17.5" cy="10.5" r="1"></circle>
+                  <circle cx="8.5" cy="7.5" r="1"></circle>
+                  <circle cx="6.5" cy="12.5" r="1"></circle>
+                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2Z"></path>
+                </svg>
+              </button>
+              <button
+                id="ui-lang-btn"
+                type="button"
+                class="icon-btn lang-btn"
+                title="Ganti bahasa ke English"
+                aria-label="Ganti bahasa ke English"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M2 12h20"></path>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                <span class="lang-code">EN</span>
+              </button>
+              <button
+                id="ui-theme-btn"
+                type="button"
+                class="icon-btn"
+                title="Ganti ke mode terang"
+                aria-label="Ganti ke mode terang"
+                aria-pressed="false"
+              >
+                <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+                <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="toggle-keybar-btn"
+            type="button"
+            class="icon-btn"
+            title="Keyboard tambahan"
+            aria-label="Tampilkan atau sembunyikan keyboard tambahan"
+            aria-controls="mobile-keybar"
+            aria-expanded="false"
+            aria-pressed="false"
+            disabled
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <line x1="6" y1="9" x2="6.01" y2="9"></line>
+              <line x1="10" y1="9" x2="10.01" y2="9"></line>
+              <line x1="14" y1="9" x2="14.01" y2="9"></line>
+              <line x1="18" y1="9" x2="18.01" y2="9"></line>
+              <line x1="6" y1="13" x2="6.01" y2="13"></line>
+              <line x1="18" y1="13" x2="18.01" y2="13"></line>
+              <line x1="8" y1="15.5" x2="16" y2="15.5"></line>
+            </svg>
+          </button>
+
+          <div class="topbar-desktop-controls">
+            <span class="topbar-divider" aria-hidden="true"></span>
+            <div class="topbar-group">
+              <button
+                id="reconnect-btn"
+                type="button"
+                class="icon-btn"
+                title="Reconnect"
+                aria-label="Reconnect"
+                disabled
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+              </button>
+              <button
+                id="fullscreen-btn"
+                type="button"
+                class="icon-btn"
+                title="Fullscreen"
+                aria-label="Fullscreen"
+                aria-pressed="false"
+              >
+                <svg id="icon-fs-enter" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+                <svg id="icon-fs-exit" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <polyline points="4 14 10 14 10 20"></polyline>
+                  <polyline points="20 10 14 10 14 4"></polyline>
+                  <line x1="14" y1="10" x2="21" y2="3"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+              </button>
+              <button
+                id="detach-btn"
+                type="button"
+                class="icon-btn icon-btn-danger"
+                title="Detach"
+                aria-label="Detach"
+                disabled
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tombol menu ringkas khusus mobile -->
+          <div class="mobile-menu-wrap">
+            <button
+              id="mobile-more-btn"
+              type="button"
+              class="icon-btn"
+              title="Menu"
+              aria-label="Menu"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="mobile-more-menu"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="5" r="1"></circle>
+                <circle cx="12" cy="12" r="1"></circle>
+                <circle cx="12" cy="19" r="1"></circle>
+              </svg>
+            </button>
+            <div id="mobile-more-menu" class="mobile-more-menu" role="menu" hidden>
+              <button id="mm-search-btn" type="button" class="menu-item" role="menuitem">
+                <span data-i18n="menuSearch">Search</span>
+              </button>
+              <button id="mm-appearance-btn" type="button" class="menu-item" role="menuitem">
+                <span data-i18n="menuAppearance">Theme &amp; Font</span>
+              </button>
+              <button id="mm-theme-btn" type="button" class="menu-item" role="menuitem">
+                <span id="mm-theme-label" data-i18n="menuLightMode">Light Mode</span>
+              </button>
+              <button id="mm-lang-btn" type="button" class="menu-item" role="menuitem">
+                <span id="mm-lang-label">Language: EN</span>
+              </button>
+              <div class="menu-sep" role="separator"></div>
+              <button id="mm-reconnect-btn" type="button" class="menu-item" role="menuitem">
+                <span data-i18n="reconnectTitle">Reconnect</span>
+              </button>
+              <button id="mm-fullscreen-btn" type="button" class="menu-item" role="menuitem">
+                <span id="mm-fullscreen-label" data-i18n="fullscreenTitle">Fullscreen</span>
+              </button>
+              <button id="mm-detach-btn" type="button" class="menu-item menu-item-danger" role="menuitem">
+                <span id="mm-detach-label" data-i18n="detachTitle">Detach Session</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Bar Pencarian Output Terminal -->
+      <div id="search-bar" class="search-bar" role="search" aria-label="Cari teks di terminal" hidden>
+        <input
+          id="search-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Cari di output terminal..."
+          data-i18n-placeholder="searchPlaceholder"
+          aria-label="Kata kunci pencarian"
+        >
+        <button id="search-case-btn" type="button" class="btn btn-ghost btn-sm" title="Peka huruf besar/kecil" data-i18n-title="searchCaseTitle" aria-pressed="false">Aa</button>
+        <button id="search-prev-btn" type="button" class="btn btn-ghost btn-sm" title="Hasil sebelumnya (Shift+Enter)" data-i18n-title="searchPrevTitle" aria-label="Hasil sebelumnya">↑</button>
+        <button id="search-next-btn" type="button" class="btn btn-ghost btn-sm" title="Hasil berikutnya (Enter)" data-i18n-title="searchNextTitle" aria-label="Hasil berikutnya">↓</button>
+        <button id="search-close-btn" type="button" class="btn btn-ghost btn-sm" title="Tutup pencarian (Esc)" data-i18n-title="searchCloseTitle" aria-label="Tutup pencarian">×</button>
+      </div>
+
+      <main class="terminal-stage">
+        <div id="empty-state" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">&gt;_</div>
+          <h3 data-i18n="emptyTitle">Pilih atau tambah terminal</h3>
+          <p data-i18n="emptyDesc">Klik sesi tmux di sidebar kiri atau tekan + Tambah Terminal untuk memilih tmux atau Terminal Biasa.</p>
+          <button id="empty-add-btn" type="button" class="btn btn-primary" data-i18n="addTerminal">
+            + Tambah Terminal
+          </button>
+        </div>
+        <div id="terminal-pool" class="terminal-pool" aria-label="Area terminal"></div>
+      </main>
+
+      <!-- Feedback singkat untuk aksi Copy / Paste -->
+      <div id="keybar-toast" class="keybar-toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- Toolbar Keyboard Tambahan (Ringkas + Grid Expandable, tanpa scroll samping) -->
+      <div id="mobile-keybar" class="mobile-keybar" role="toolbar" aria-label="Extra terminal keys" hidden>
+        <!-- Panel tambahan (muncul saat klik tombol ...) -->
+        <div id="keybar-more-panel" class="keybar-more-panel" hidden>
+          <div class="keybar-grid keybar-grid-clipboard" aria-label="Clipboard actions">
+            <button type="button" class="key-btn key-accent" data-action="select" data-i18n="keySelect" data-i18n-title="keySelectTitle" title="Text selection mode">Select</button>
+            <button type="button" class="key-btn key-accent" data-action="copy" data-i18n-title="keyCopyTitle" title="Ctrl+Shift+C — Copy selected text">Ctrl+Shift+C</button>
+            <button type="button" class="key-btn key-accent" data-action="paste" data-i18n-title="keyPasteTitle" title="Ctrl+Shift+V — Paste from clipboard">Ctrl+Shift+V</button>
+          </div>
+
+          <div class="keybar-grid keybar-grid-actions" aria-label="Terminal shortcuts">
+            <button type="button" class="key-btn" data-key="CTRL_D" data-i18n-title="keyCtrlDTitle" title="Ctrl+D — Exit / EOF">Ctrl+D</button>
+            <button type="button" class="key-btn" data-key="CTRL_Z" data-i18n-title="keyCtrlZTitle" title="Ctrl+Z — Pause / suspend">Ctrl+Z</button>
+            <button type="button" class="key-btn" data-key="CTRL_L" data-i18n-title="keyCtrlLTitle" title="Ctrl+L — Clear screen">Ctrl+L</button>
+            <button type="button" class="key-btn" data-key="CTRL_A" data-i18n-title="keyCtrlATitle" title="Ctrl+A — Start of line">Ctrl+A</button>
+            <button type="button" class="key-btn" data-key="CTRL_E" data-i18n-title="keyCtrlETitle" title="Ctrl+E — End of line">Ctrl+E</button>
+            <button type="button" class="key-btn" data-key="CTRL_R" data-i18n-title="keyCtrlRTitle" title="Ctrl+R — Reverse search">Ctrl+R</button>
+          </div>
+
+          <div class="keybar-grid keybar-grid-nav" aria-label="Navigation keys">
+            <button type="button" class="key-btn" data-key="HOME" title="Home">Home</button>
+            <button type="button" class="key-btn" data-key="END" title="End">End</button>
+            <button type="button" class="key-btn" data-key="PGUP" title="Page Up">PgUp</button>
+            <button type="button" class="key-btn" data-key="PGDN" title="Page Down">PgDn</button>
+            <button type="button" class="key-btn" data-key="DEL" title="Delete">Del</button>
+          </div>
+
+          <div class="keybar-grid keybar-grid-symbols" aria-label="Shell symbols">
+            <button type="button" class="key-btn" data-key="SLASH" title="Slash">/</button>
+            <button type="button" class="key-btn" data-key="PIPE" title="Pipe">|</button>
+            <button type="button" class="key-btn" data-key="TILDE" title="Tilde">~</button>
+            <button type="button" class="key-btn" data-key="DASH" title="Dash">-</button>
+            <button type="button" class="key-btn" data-key="UNDERSCORE" title="Underscore">_</button>
+            <button type="button" class="key-btn" data-key="COLON" title="Colon">:</button>
+            <button type="button" class="key-btn" data-key="QUOTE" title="Double quote">"</button>
+            <button type="button" class="key-btn key-enter" data-key="ENTER" title="Enter">↵</button>
+          </div>
+        </div>
+
+        <!-- Bar utama (selalu tampil 1 baris rapi, pas di layar HP) -->
+        <div class="keybar-primary-row">
+          <button type="button" class="key-btn key-mod" data-mod="ctrl" aria-pressed="false" data-i18n-title="keyCtrlModTitle" title="Toggle Ctrl for next key">Ctrl</button>
+          <button type="button" class="key-btn key-mod" data-mod="alt" aria-pressed="false" data-i18n-title="keyAltModTitle" title="Toggle Alt for next key">Alt</button>
+          <button type="button" class="key-btn" data-key="ESC" title="Escape">Esc</button>
+          <button type="button" class="key-btn" data-key="TAB" data-i18n-title="keyTabTitle" title="Tab — Autocomplete">Tab</button>
+          <button type="button" class="key-btn key-danger-hint" data-key="CTRL_C" data-i18n-title="keyCtrlCTitle" title="Ctrl+C — Interrupt">^C</button>
+          <button type="button" class="key-btn key-arrow" data-key="LEFT" aria-label="Left arrow" title="Left">‹</button>
+          <button type="button" class="key-btn key-arrow" data-key="UP" aria-label="Up arrow" title="Up">⌃</button>
+          <button type="button" class="key-btn key-arrow" data-key="DOWN" aria-label="Down arrow" title="Down">⌄</button>
+          <button type="button" class="key-btn key-arrow" data-key="RIGHT" aria-label="Right arrow" title="Right">›</button>
+          <button
+            id="keybar-more-btn"
+            type="button"
+            class="key-btn key-more-btn"
+            aria-expanded="false"
+            aria-controls="keybar-more-panel"
+            data-i18n-title="keyMoreTitle"
+            title="More keys"
+          >
+            •••
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Pilihan Tambah Terminal (Terminal Biasa vs tmux) -->
+  <dialog id="add-terminal-modal" class="modal-dialog modal-dialog-wide" aria-labelledby="add-modal-title">
+    <div class="modal-card">
+      <div class="modal-header-row">
+        <h3 id="add-modal-title" class="modal-title" data-i18n="addModalTitle">Tambah Terminal</h3>
+        <button id="add-modal-close-btn" type="button" class="btn btn-ghost btn-icon btn-icon-sm" aria-label="Tutup modal" data-i18n-aria="addModalClose">×</button>
+      </div>
+
+      <!-- Langkah 1: Pilih Tipe -->
+      <div id="add-step-choice" class="add-choice-grid">
+        <button id="choose-tmux-btn" type="button" class="choice-card">
+          <div class="choice-card-top">
+            <span class="choice-title" data-i18n="choiceTmuxTitle">Sesi tmux</span>
+            <span class="mode-badge mode-tmux" data-i18n="choiceTmuxBadge">Persisten</span>
+          </div>
+          <p class="choice-desc" data-i18n="choiceTmuxDesc">Lihat daftar sesi tmux yang aktif atau buat sesi baru. Tetap hidup walau tab browser ditutup.</p>
+        </button>
+
+        <button id="choose-shell-btn" type="button" class="choice-card">
+          <div class="choice-card-top">
+            <span class="choice-title" data-i18n="choiceShellTitle">Terminal Biasa</span>
+            <span class="mode-badge mode-shell" data-i18n="choiceShellBadge">Shell</span>
+          </div>
+          <p class="choice-desc" data-i18n="choiceShellDesc">Buka shell Ubuntu langsung tanpa tmux. Tetap hidup saat refresh browser; berhenti saat ditutup atau Logout.</p>
+        </button>
+      </div>
+
+      <!-- Langkah 2: Daftar sesi tmux aktif atau buat baru -->
+      <div id="add-step-tmux" class="add-tmux-panel" hidden>
+        <div class="add-tmux-subhead">
+          <span class="sidebar-section-label" data-i18n="activeTmuxHeading">Sesi tmux aktif</span>
+          <button id="modal-refresh-tmux-btn" type="button" class="btn btn-ghost btn-sm" data-i18n="refreshBtn">Refresh</button>
+        </div>
+
+        <div id="modal-tmux-list" class="modal-tmux-list" role="list" aria-label="Pilih sesi tmux aktif"></div>
+
+        <form id="modal-create-tmux-form" class="modal-create-form" novalidate>
+          <label for="modal-tmux-name" class="modal-field-label" data-i18n="createTmuxLabel">Atau buat sesi tmux baru</label>
+          <div class="modal-create-row">
+            <input
+              id="modal-tmux-name"
+              name="sessionName"
+              type="text"
+              maxlength="32"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="mis. terminal-1"
+              data-i18n-placeholder="createTmuxPlaceholder"
+            >
+            <button id="modal-create-tmux-btn" type="submit" class="btn btn-primary" data-i18n="createTmuxBtn">
+              Buat &amp; Buka
+            </button>
+          </div>
+          <p class="field-hint" data-i18n="nameHint">Hanya huruf, angka, -, dan _ (maks 32 karakter, spasi otomatis diubah menjadi -).</p>
+          <p id="modal-tmux-error" class="form-error" role="alert" hidden></p>
+        </form>
+
+        <div class="modal-actions modal-actions-split">
+          <button id="add-back-btn" type="button" class="btn btn-ghost" data-i18n="backBtn">← Kembali</button>
+          <button id="add-cancel-btn" type="button" class="btn btn-secondary" data-i18n="doneBtn">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Mode Pilih Teks Terminal (Ramah Mobile) -->
+  <dialog id="select-text-modal" class="modal-dialog select-modal-dialog" aria-labelledby="select-modal-title">
+    <div class="modal-card select-modal-card">
+      <div class="modal-header-row">
+        <h3 id="select-modal-title" class="modal-title" data-i18n="selectModalTitle">Pilih Teks Terminal</h3>
+        <button id="select-modal-close-btn" type="button" class="btn btn-ghost btn-icon btn-icon-sm" aria-label="Tutup mode pilih teks">×</button>
+      </div>
+      <div class="select-modal-toolbar">
+        <div class="select-scope-group" role="group" aria-label="Cakupan teks">
+          <button id="select-scope-screen" type="button" class="btn btn-sm is-toggled" aria-pressed="true" data-i18n="selectScopeScreen">Layar Ini</button>
+          <button id="select-scope-history" type="button" class="btn btn-sm btn-ghost" aria-pressed="false" data-i18n="selectScopeHistory">Riwayat</button>
+        </div>
+        <span class="field-hint" data-i18n="selectHint">Tahan &amp; geser teks untuk memblok.</span>
+      </div>
+      <pre id="select-text-content" class="select-text-content" tabindex="0"></pre>
+      <div class="modal-actions select-modal-actions">
+        <button id="select-all-btn" type="button" class="btn btn-secondary" data-i18n="selectAllBtn">Pilih Semua</button>
+        <button id="select-copy-btn" type="button" class="btn btn-primary" data-i18n="copyBtn">Salin</button>
+        <button id="select-done-btn" type="button" class="btn btn-ghost" data-i18n="doneBtn">Tutup</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Pengaturan Tampilan (Tema & Ukuran Font) -->
+  <dialog id="appearance-modal" class="modal-dialog" aria-labelledby="appearance-modal-title">
+    <div class="modal-card">
+      <div class="modal-header-row">
+        <h3 id="appearance-modal-title" class="modal-title" data-i18n="appearanceModalTitle">Tampilan Terminal</h3>
+        <button id="appearance-close-btn" type="button" class="btn btn-ghost btn-icon btn-icon-sm" aria-label="Tutup pengaturan tampilan">×</button>
+      </div>
+
+      <div class="appearance-section">
+        <span class="modal-field-label" data-i18n="uiModeLabel">Mode Tampilan</span>
+        <div class="font-size-row">
+          <button id="mode-dark-btn" type="button" class="btn btn-sm is-toggled" aria-pressed="true" data-i18n="modeDarkBtn">Gelap (Dark)</button>
+          <button id="mode-light-btn" type="button" class="btn btn-sm btn-ghost" aria-pressed="false" data-i18n="modeLightBtn">Terang (Light)</button>
+        </div>
+      </div>
+
+      <div class="appearance-section">
+        <span class="modal-field-label" data-i18n="fontSizeLabel">Ukuran Font</span>
+        <div class="font-size-row">
+          <button id="font-dec-btn" type="button" class="btn btn-secondary btn-sm" aria-label="Perkecil font">A-</button>
+          <span id="font-size-value" class="font-size-value">13px</span>
+          <button id="font-inc-btn" type="button" class="btn btn-secondary btn-sm" aria-label="Perbesar font">A+</button>
+          <button id="font-reset-btn" type="button" class="btn btn-ghost btn-sm" data-i18n="resetBtn">Reset</button>
+        </div>
+      </div>
+
+      <div class="appearance-section">
+        <span class="modal-field-label" data-i18n="themeColorLabel">Tema Warna</span>
+        <div id="theme-grid" class="theme-grid" role="group" aria-label="Pilih tema warna terminal"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="appearance-done-btn" type="button" class="btn btn-primary" data-i18n="finishBtn">Selesai</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal Ganti Nama Sesi / Terminal -->
+  <dialog id="rename-modal" class="modal-dialog" aria-labelledby="rename-modal-title">
+    <div class="modal-card">
+      <div class="modal-header-row">
+        <h3 id="rename-modal-title" class="modal-title" data-i18n="renameModalTitle">Ganti Nama Terminal</h3>
+        <button id="rename-close-btn" type="button" class="btn btn-ghost btn-icon btn-icon-sm" aria-label="Tutup dialog ganti nama">×</button>
+      </div>
+      <form id="rename-form" class="modal-create-form modal-create-form-plain" novalidate>
+        <label for="rename-input" class="modal-field-label" data-i18n="renameLabel">Nama baru</label>
+        <input
+          id="rename-input"
+          name="newName"
+          type="text"
+          maxlength="32"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="mis. backend-api"
+          data-i18n-placeholder="renamePlaceholder"
+        >
+        <p class="field-hint" data-i18n="nameHint">Hanya huruf, angka, -, dan _ (maks 32 karakter, spasi otomatis diubah menjadi -).</p>
+        <p id="rename-error" class="form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button id="rename-cancel-btn" type="button" class="btn btn-ghost" data-i18n="cancelBtn">Batal</button>
+          <button id="rename-submit-btn" type="submit" class="btn btn-primary" data-i18n="saveBtn">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal Konfirmasi Paste Multi-Baris -->
+  <dialog id="paste-confirm-modal" class="modal-dialog" aria-labelledby="paste-modal-title">
+    <div class="modal-card">
+      <h3 id="paste-modal-title" class="modal-title" data-i18n="pasteModalTitle">Konfirmasi Tempel Multi-Baris</h3>
+      <p id="paste-modal-desc" class="modal-desc"></p>
+      <pre id="paste-preview" class="paste-preview"></pre>
+      <div class="modal-actions">
+        <button id="paste-cancel-btn" type="button" class="btn btn-ghost" data-i18n="cancelBtn">Batal</button>
+        <button id="paste-confirm-btn" type="button" class="btn btn-primary" data-i18n="pasteConfirmBtn">Tempel Sekarang</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Custom Modal Konfirmasi Kill / Detach -->
+  <dialog id="kill-modal" class="modal-dialog" aria-labelledby="kill-modal-title" aria-describedby="kill-modal-desc">
+    <div class="modal-card">
+      <h3 id="kill-modal-title" class="modal-title">Tutup Sesi Terminal?</h3>
+      <p id="kill-modal-desc" class="modal-desc">
+        <span data-i18n="killDescPrefix">Pilih tindakan untuk sesi</span>
+        <strong id="kill-modal-session-name" class="modal-session-name"></strong>.
+      </p>
+      <p id="kill-modal-note" class="modal-note"></p>
+      <p id="kill-modal-error" class="form-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button id="modal-cancel-btn" type="button" class="btn btn-ghost" data-i18n="cancelBtn">Batal</button>
+        <button id="modal-detach-btn" type="button" class="btn btn-secondary" data-i18n="detachBtn">Detach Sesi</button>
+        <button id="modal-kill-btn" type="button" class="btn btn-danger">Kill Permanen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/vendor/xterm/lib/xterm.js"></script>
+  <script src="/vendor/xterm-fit/lib/addon-fit.js"></script>
+  <script src="/vendor/xterm-search/lib/addon-search.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/modal.js"></script>
+  <script src="/js/terminal-manager.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
+

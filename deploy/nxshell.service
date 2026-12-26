@@ -1,0 +1,32 @@
+# Contoh unit systemd untuk NX Shell (mode single-user, direkomendasikan)
+# Ganti "ubuntu" dan "/opt/nxshell" sesuai akun dan lokasi instalasi Anda.
+# Pasang ke /etc/systemd/system/nxshell.service lalu:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nxshell
+
+[Unit]
+Description=NX Shell - Web Multi-Terminal for tmux
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/nxshell
+EnvironmentFile=/opt/nxshell/.env
+ExecStart=/usr/bin/node /opt/nxshell/server/index.js
+Restart=on-failure
+RestartSec=3
+
+# Hardening dasar (catatan: PrivateTmp harus false agar dapat melihat socket /tmp/tmux-<uid>)
+PrivateTmp=false
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=false
+# RestrictSUIDSGID=false diperlukan agar pam_unix.so dapat memanggil /usr/sbin/unix_chkpwd (setgid shadow)
+
+[Install]
+WantedBy=multi-user.target
+
