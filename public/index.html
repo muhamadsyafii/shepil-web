@@ -15,7 +15,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/vendor/xterm/css/xterm.css">
-  <link rel="stylesheet" href="/css/style.css?v=6">
+  <link rel="stylesheet" href="/css/style.css?v=10">
 </head>
 <body>
   <!-- Halaman Login -->
@@ -52,76 +52,99 @@
         </svg>
       </button>
     </div>
-    <section class="login-card">
-      <div class="login-brand">
-        <img class="brand-logo" src="/icons/icon.svg" width="52" height="52" alt="SHEPIL logo">
-        <h1 id="login-title" class="login-title">SHEPIL</h1>
-        <p class="login-subtitle" data-i18n="loginSubtitle">Masuk dengan akun user Ubuntu</p>
-      </div>
-
-      <form id="login-form" class="login-form" autocomplete="on" novalidate>
-        <div class="form-field">
-          <label for="login-username" data-i18n="loginUsernameLabel">Username Ubuntu</label>
-          <input
-            id="login-username"
-            name="username"
-            type="text"
-            inputmode="text"
-            autocomplete="username"
-            autocapitalize="none"
-            spellcheck="false"
-            placeholder="mis. ubuntu"
-            data-i18n-placeholder="loginUsernamePlaceholder"
-            required
-          >
-        </div>
-
-        <div class="form-field">
-          <label for="login-password" data-i18n="loginPasswordLabel">Password</label>
-          <div class="password-field-wrap">
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              placeholder="Masukkan password akun"
-              data-i18n-placeholder="loginPasswordPlaceholder"
-              required
-            >
-            <button
-              id="toggle-password-btn"
-              type="button"
-              class="password-toggle-btn"
-              aria-label="Tampilkan password"
-              aria-pressed="false"
-              title="Tampilkan atau sembunyikan password"
-            >
-              <svg id="icon-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-              <svg id="icon-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
-                <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
-                <line x1="2" y1="2" x2="22" y2="22"></line>
-                <path d="M9.9 9.9a3 3 0 0 0 4.24 4.24"></path>
-              </svg>
-            </button>
+    <div class="login-shell">
+      <section class="login-card">
+        <div class="login-brand">
+          <div class="login-logo-wrap">
+            <img class="brand-logo login-logo" src="/icons/icon.svg" width="56" height="56" alt="SHEPIL logo">
           </div>
+          <h1 id="login-title" class="login-title">SHEPIL</h1>
+          <p class="login-subtitle" data-i18n="loginSubtitle">Sign in with your Ubuntu account</p>
         </div>
 
-        <p id="login-error" class="form-error" role="alert" aria-live="polite" hidden></p>
+        <form id="login-form" class="login-form" autocomplete="on" novalidate>
+          <div class="form-field">
+            <label for="login-username" data-i18n="loginUsernameLabel">Ubuntu Username</label>
+            <div class="input-icon-wrap">
+              <svg class="input-lead-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4"></circle>
+                <path d="M5 20c0-3.87 3.13-7 7-7s7 3.13 7 7"></path>
+              </svg>
+              <input
+                id="login-username"
+                name="username"
+                type="text"
+                inputmode="text"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="e.g. ubuntu"
+                data-i18n-placeholder="loginUsernamePlaceholder"
+                required
+              >
+            </div>
+          </div>
 
-        <button id="login-submit" type="submit" class="btn btn-primary btn-block" data-i18n="loginSubmit">
-          Masuk
-        </button>
-      </form>
+          <div class="form-field">
+            <label for="login-password" data-i18n="loginPasswordLabel">Password</label>
+            <div class="password-field-wrap input-icon-wrap">
+              <svg class="input-lead-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+              </svg>
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter account password"
+                data-i18n-placeholder="loginPasswordPlaceholder"
+                required
+              >
+              <button
+                id="toggle-password-btn"
+                type="button"
+                class="password-toggle-btn"
+                aria-label="Show password"
+                aria-pressed="false"
+                title="Show or hide password"
+              >
+                <svg id="icon-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg id="icon-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                  <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                  <line x1="2" y1="2" x2="22" y2="22"></line>
+                  <path d="M9.9 9.9a3 3 0 0 0 4.24 4.24"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
 
-      <footer class="login-footer">
-        <span class="pam-badge" data-i18n="loginPamBadge">Linux PAM Authentication</span>
-        <span class="pam-badge"> · by pilkupil.my.id</span>
-      </footer>
-    </section>
+          <p id="login-error" class="form-error" role="alert" aria-live="polite" hidden></p>
+
+          <button id="login-submit" type="submit" class="btn btn-primary btn-block login-submit-btn" data-i18n="loginSubmit">
+            Sign In
+          </button>
+        </form>
+
+        <footer class="login-footer">
+          <span class="pam-shield">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+            <span data-i18n="loginPamBadge">Linux PAM Authentication</span>
+          </span>
+        </footer>
+      </section>
+
+      <div class="login-outer-meta">
+        <button id="login-about-btn" type="button" class="login-brand-link">pilkupil.my.id</button>
+      </div>
+    </div>
   </main>
 
   <!-- Workspace 2 Kolom -->
@@ -134,17 +157,29 @@
           <img class="brand-logo brand-logo-sm" src="/icons/icon.svg" width="26" height="26" alt="SHEPIL logo">
           <h2 class="sidebar-title">SHEPIL</h2>
         </div>
-        <button id="refresh-sessions-btn" type="button" class="icon-btn" title="Muat ulang daftar sesi" aria-label="Refresh daftar sesi" data-i18n-title="refreshSessions" data-i18n-aria="refreshSessions">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-            <polyline points="21 3 21 9 15 9"></polyline>
-          </svg>
-        </button>
+        <div class="sidebar-header-actions">
+          <button id="refresh-sessions-btn" type="button" class="icon-btn" title="Muat ulang daftar sesi" aria-label="Refresh daftar sesi" data-i18n-title="refreshSessions" data-i18n-aria="refreshSessions">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+          </button>
+          <button id="sidebar-close-btn" type="button" class="icon-btn sidebar-close-btn" title="Close sidebar" aria-label="Close sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div class="sidebar-actions">
-        <button id="add-terminal-btn" type="button" class="btn btn-primary btn-block" data-i18n="addTerminal">
-          + Tambah Terminal
+        <button id="add-terminal-btn" type="button" class="sidebar-new-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span data-i18n="addTerminal">New Terminal</span>
         </button>
       </div>
 
@@ -152,21 +187,42 @@
 
       <div class="sidebar-scroll">
         <div class="sidebar-section">
-          <div class="sidebar-section-label" data-i18n="sectionTmux">Sesi tmux</div>
+          <div class="sidebar-section-head">
+            <span class="sidebar-section-label" data-i18n="sectionTmux">Sesi tmux</span>
+            <span id="tmux-count-badge" class="sidebar-count-badge">0</span>
+          </div>
           <div id="sessions-list" class="sessions-list" role="list" aria-label="Daftar sesi tmux aktif"></div>
         </div>
 
         <div id="shells-section" class="sidebar-section" hidden>
-          <div class="sidebar-section-label" data-i18n="sectionShell">Terminal Biasa</div>
+          <div class="sidebar-section-head">
+            <span class="sidebar-section-label" data-i18n="sectionShell">Terminal Biasa</span>
+            <span id="shells-count-badge" class="sidebar-count-badge">0</span>
+          </div>
           <div id="shells-list" class="sessions-list" role="list" aria-label="Daftar terminal biasa aktif"></div>
         </div>
       </div>
 
       <div class="sidebar-footer-wrap">
         <div class="sidebar-footer">
-          <div id="user-host-label" class="user-host-label" title="">-</div>
-          <button id="logout-btn" type="button" class="btn btn-danger-outline btn-sm" data-i18n="logout">
-            Logout
+          <div class="sidebar-user-card">
+            <span id="user-avatar" class="user-avatar" aria-hidden="true">?</span>
+            <div id="user-host-label" class="user-host-label" title="">-</div>
+          </div>
+          <button
+            id="logout-btn"
+            type="button"
+            class="icon-btn icon-btn-danger"
+            title="Logout"
+            aria-label="Logout"
+            data-i18n-title="logout"
+            data-i18n-aria="logout"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
           </button>
         </div>
       </div>
@@ -249,6 +305,21 @@
                   <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
                 </svg>
                 <span class="lang-code">EN</span>
+              </button>
+              <button
+                id="about-btn"
+                type="button"
+                class="icon-btn"
+                title="About SHEPIL"
+                aria-label="About SHEPIL"
+                data-i18n-title="aboutTitle"
+                data-i18n-aria="aboutTitle"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
               </button>
               <button
                 id="ui-theme-btn"
@@ -376,6 +447,9 @@
               </button>
               <button id="mm-lang-btn" type="button" class="menu-item" role="menuitem">
                 <span id="mm-lang-label">Language: EN</span>
+              </button>
+              <button id="mm-about-btn" type="button" class="menu-item" role="menuitem">
+                <span data-i18n="aboutLink">About</span>
               </button>
               <div class="menu-sep" role="separator"></div>
               <button id="mm-reconnect-btn" type="button" class="menu-item" role="menuitem">
@@ -690,6 +764,66 @@
     </div>
   </dialog>
 
+  <!-- Modal About SHEPIL -->
+  <dialog id="about-modal" class="modal-dialog about-modal-dialog" aria-labelledby="about-modal-title">
+    <div class="modal-card about-modal-card">
+      <div class="modal-header-row">
+        <h3 id="about-modal-title" class="modal-title" data-i18n="aboutTitle">About SHEPIL</h3>
+        <button id="about-close-btn" type="button" class="btn btn-ghost btn-icon btn-icon-sm" aria-label="Close">×</button>
+      </div>
+
+      <div class="about-hero">
+        <img class="about-logo" src="/icons/icon.svg" width="60" height="60" alt="SHEPIL logo">
+        <div class="about-hero-text">
+          <div class="about-brand-row">
+            <span class="about-brand-name">SHEPIL</span>
+            <span class="mode-badge mode-tmux">v1.0.0</span>
+          </div>
+          <p class="about-tagline" data-i18n="aboutTagline">Lightweight self-hosted web multi-terminal for Ubuntu.</p>
+        </div>
+      </div>
+
+      <div class="about-features-grid">
+        <div class="about-feature-item">
+          <strong data-i18n="aboutFeat1Title">tmux + Plain Shell</strong>
+          <span data-i18n="aboutFeat1Desc">Persistent sessions across refresh and network drops</span>
+        </div>
+        <div class="about-feature-item">
+          <strong data-i18n="aboutFeat2Title">Linux PAM Auth</strong>
+          <span data-i18n="aboutFeat2Desc">Built-in async N-API C addon with zero legacy deps</span>
+        </div>
+        <div class="about-feature-item">
+          <strong data-i18n="aboutFeat3Title">Mobile &amp; PWA Ready</strong>
+          <span data-i18n="aboutFeat3Desc">Touch scroll, expandable keys, and text select mode</span>
+        </div>
+        <div class="about-feature-item">
+          <strong data-i18n="aboutFeat4Title">100% Local &amp; Offline</strong>
+          <span data-i18n="aboutFeat4Desc">Served from node_modules with no external CDN scripts</span>
+        </div>
+      </div>
+
+      <dl class="about-meta-list">
+        <div class="about-meta-row">
+          <dt data-i18n="aboutProductLabel">Product of</dt>
+          <dd><a class="about-link" href="https://pilkupil.my.id/" target="_blank" rel="noopener noreferrer">pilkupil.my.id</a></dd>
+        </div>
+        <div class="about-meta-row">
+          <dt data-i18n="aboutStackLabel">Stack</dt>
+          <dd>Node.js · Express · ws · node-pty · xterm.js · tmux</dd>
+        </div>
+        <div class="about-meta-row">
+          <dt data-i18n="aboutLicenseLabel">License</dt>
+          <dd>MIT License</dd>
+        </div>
+      </dl>
+
+      <div class="about-footer-row">
+        <span class="pam-badge">© 2026 pilkupil.my.id</span>
+        <button id="about-done-btn" type="button" class="btn btn-primary btn-sm" data-i18n="doneBtn">Close</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Custom Modal Konfirmasi Kill / Detach -->
   <dialog id="kill-modal" class="modal-dialog" aria-labelledby="kill-modal-title" aria-describedby="kill-modal-desc">
     <div class="modal-card">
@@ -711,11 +845,11 @@
   <script src="/vendor/xterm/lib/xterm.js"></script>
   <script src="/vendor/xterm-fit/lib/addon-fit.js"></script>
   <script src="/vendor/xterm-search/lib/addon-search.js"></script>
-  <script src="/js/i18n.js?v=6"></script>
-  <script src="/js/api.js?v=6"></script>
-  <script src="/js/modal.js?v=6"></script>
-  <script src="/js/terminal-manager.js?v=6"></script>
-  <script src="/js/app.js?v=6"></script>
+  <script src="/js/i18n.js?v=10"></script>
+  <script src="/js/api.js?v=10"></script>
+  <script src="/js/modal.js?v=10"></script>
+  <script src="/js/terminal-manager.js?v=10"></script>
+  <script src="/js/app.js?v=10"></script>
 </body>
 </html>
 

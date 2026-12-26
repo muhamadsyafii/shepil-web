@@ -70,6 +70,7 @@
   const workspaceView = document.getElementById('workspace-view');
   const sidebar = document.getElementById('sidebar');
   const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+  const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
   const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
   const refreshSessionsBtn = document.getElementById('refresh-sessions-btn');
   const addTerminalBtn = document.getElementById('add-terminal-btn');
@@ -77,8 +78,11 @@
   const emptyShellBtn = document.getElementById('empty-shell-btn');
   const sidebarFeedback = document.getElementById('sidebar-feedback');
   const sessionsListEl = document.getElementById('sessions-list');
+  const tmuxCountBadge = document.getElementById('tmux-count-badge');
   const shellsSectionEl = document.getElementById('shells-section');
   const shellsListEl = document.getElementById('shells-list');
+  const shellsCountBadge = document.getElementById('shells-count-badge');
+  const userAvatarEl = document.getElementById('user-avatar');
   const userHostLabel = document.getElementById('user-host-label');
   const logoutBtn = document.getElementById('logout-btn');
 
@@ -96,6 +100,7 @@
   const mmThemeLabel = document.getElementById('mm-theme-label');
   const mmLangBtn = document.getElementById('mm-lang-btn');
   const mmLangLabel = document.getElementById('mm-lang-label');
+  const mmAboutBtn = document.getElementById('mm-about-btn');
   const mmReconnectBtn = document.getElementById('mm-reconnect-btn');
   const mmFullscreenBtn = document.getElementById('mm-fullscreen-btn');
   const mmFullscreenLabel = document.getElementById('mm-fullscreen-label');
@@ -104,6 +109,8 @@
   const toggleSearchBtn = document.getElementById('toggle-search-btn');
   const appearanceBtn = document.getElementById('appearance-btn');
   const uiThemeBtn = document.getElementById('ui-theme-btn');
+  const aboutBtn = document.getElementById('about-btn');
+  const loginAboutBtn = document.getElementById('login-about-btn');
   const uiLangBtn = document.getElementById('ui-lang-btn');
   const loginThemeBtn = document.getElementById('login-theme-btn');
   const loginLangBtn = document.getElementById('login-lang-btn');
@@ -181,6 +188,11 @@
   const pastePreview = document.getElementById('paste-preview');
   const pasteCancelBtn = document.getElementById('paste-cancel-btn');
   const pasteConfirmBtn = document.getElementById('paste-confirm-btn');
+
+  // DOM References — About Modal
+  const aboutModal = document.getElementById('about-modal');
+  const aboutCloseBtn = document.getElementById('about-close-btn');
+  const aboutDoneBtn = document.getElementById('about-done-btn');
 
   const state = {
     username: '',
@@ -765,9 +777,25 @@
     const renameBtn = document.createElement('button');
     renameBtn.type = 'button';
     renameBtn.className = 'session-rename-btn';
-    renameBtn.textContent = '✎';
     renameBtn.title = `${t('rename')} ${name}`;
     renameBtn.setAttribute('aria-label', `${t('rename')} ${name}`);
+    const renameSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    renameSvg.setAttribute('width', '14');
+    renameSvg.setAttribute('height', '14');
+    renameSvg.setAttribute('viewBox', '0 0 24 24');
+    renameSvg.setAttribute('fill', 'none');
+    renameSvg.setAttribute('stroke', 'currentColor');
+    renameSvg.setAttribute('stroke-width', '2');
+    renameSvg.setAttribute('stroke-linecap', 'round');
+    renameSvg.setAttribute('stroke-linejoin', 'round');
+    renameSvg.setAttribute('aria-hidden', 'true');
+    const renameP1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    renameP1.setAttribute('d', 'M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z');
+    const renameP2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    renameP2.setAttribute('d', 'm15 5 4 4');
+    renameSvg.appendChild(renameP1);
+    renameSvg.appendChild(renameP2);
+    renameBtn.appendChild(renameSvg);
     renameBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       openRenameModal(name, mode);
@@ -776,8 +804,35 @@
     const actionBtn = document.createElement('button');
     actionBtn.type = 'button';
     actionBtn.className = 'session-kill-btn';
-    actionBtn.textContent = mode === 'shell' ? t('close') : t('kill');
+    actionBtn.title = `${mode === 'shell' ? t('close') : t('kill')} ${name}`;
     actionBtn.setAttribute('aria-label', `${mode === 'shell' ? t('close') : t('kill')} ${name}`);
+    const killSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    killSvg.setAttribute('width', '14');
+    killSvg.setAttribute('height', '14');
+    killSvg.setAttribute('viewBox', '0 0 24 24');
+    killSvg.setAttribute('fill', 'none');
+    killSvg.setAttribute('stroke', 'currentColor');
+    killSvg.setAttribute('stroke-width', '2');
+    killSvg.setAttribute('stroke-linecap', 'round');
+    killSvg.setAttribute('stroke-linejoin', 'round');
+    killSvg.setAttribute('aria-hidden', 'true');
+    if (mode === 'tmux') {
+      const trashPaths = [
+        'M3 6h18',
+        'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',
+        'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+      ];
+      for (const d of trashPaths) {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', d);
+        killSvg.appendChild(p);
+      }
+    } else {
+      const xPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      xPath.setAttribute('d', 'M18 6 6 18M6 6l12 12');
+      killSvg.appendChild(xPath);
+    }
+    actionBtn.appendChild(killSvg);
     actionBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       killModal.open(name, mode);
@@ -796,6 +851,9 @@
 
     // Render tmux sessions
     sessionsListEl.textContent = '';
+    if (tmuxCountBadge) {
+      tmuxCountBadge.textContent = String(state.sessions.length);
+    }
     if (state.sessions.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'sessions-empty';
@@ -810,6 +868,9 @@
     // Render live plain shell tabs (both server-persisted and currently open)
     const shellSet = new Set([...state.shells, ...terminalManager.listOpenShells()]);
     const shells = Array.from(shellSet);
+    if (shellsCountBadge) {
+      shellsCountBadge.textContent = String(shells.length);
+    }
     shellsListEl.textContent = '';
     if (shells.length === 0) {
       shellsSectionEl.hidden = true;
@@ -994,6 +1055,27 @@
     iconEyeClosed.hidden = !visible;
   }
 
+  function openAboutModal() {
+    if (typeof aboutModal.showModal === 'function') {
+      if (!aboutModal.open) aboutModal.showModal();
+    } else {
+      aboutModal.setAttribute('open', 'open');
+    }
+  }
+
+  function closeAboutModal() {
+    if (aboutModal.open) {
+      if (typeof aboutModal.close === 'function') {
+        aboutModal.close();
+      } else {
+        aboutModal.removeAttribute('open');
+      }
+    }
+    if (!workspaceView.hidden) {
+      terminalManager.focusActive();
+    }
+  }
+
   function closeMobileMenu() {
     if (!mobileMoreMenu || mobileMoreMenu.hidden) return;
     mobileMoreMenu.hidden = true;
@@ -1051,6 +1133,9 @@
     state.username = username;
     state.hostname = hostname || '';
     const identity = state.hostname ? `${username}@${state.hostname}` : username;
+    if (userAvatarEl) {
+      userAvatarEl.textContent = (username || '?').slice(0, 1).toUpperCase();
+    }
     userHostLabel.textContent = identity;
     userHostLabel.title = identity;
 
@@ -1337,6 +1422,12 @@
     setSidebarCollapsed(true);
   });
 
+  if (sidebarCloseBtn) {
+    sidebarCloseBtn.addEventListener('click', () => {
+      setSidebarCollapsed(true);
+    });
+  }
+
   // Mobile sticky modifier & extra terminal keys (prevent focus loss so keyboard stays open)
   terminalManager.setModifiersListener((mods) => {
     const ctrlBtn = mobileKeybar.querySelector('[data-mod="ctrl"]');
@@ -1493,6 +1584,17 @@
   mmLangBtn.addEventListener('click', () => {
     closeMobileMenu();
     toggleLanguage();
+  });
+  mmAboutBtn.addEventListener('click', () => {
+    closeMobileMenu();
+    openAboutModal();
+  });
+  aboutBtn.addEventListener('click', openAboutModal);
+  loginAboutBtn.addEventListener('click', openAboutModal);
+  aboutCloseBtn.addEventListener('click', closeAboutModal);
+  aboutDoneBtn.addEventListener('click', closeAboutModal);
+  aboutModal.addEventListener('click', (event) => {
+    if (event.target === aboutModal) closeAboutModal();
   });
   mmReconnectBtn.addEventListener('click', () => {
     closeMobileMenu();
@@ -1839,7 +1941,8 @@
         (selectModal && selectModal.open) ||
         (appearanceModal && appearanceModal.open) ||
         (renameModal && renameModal.open) ||
-        (pasteConfirmModal && pasteConfirmModal.open)
+        (pasteConfirmModal && pasteConfirmModal.open) ||
+        (aboutModal && aboutModal.open)
       ) {
         return;
       }

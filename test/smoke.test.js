@@ -214,7 +214,7 @@ test('REST API enforces auth, root block, rate limit, logout, and serves local x
     assert.equal(indexRes.status, 200);
     const html = await indexRes.text();
     assert.match(html, /SHEPIL/);
-    assert.doesNotMatch(html, /https?:\/\//i);
+    assert.doesNotMatch(html, /<(?:script|link)\b[^>]*\b(?:src|href)=["']https?:\/\//i);
 
     const xtermJsRes = await fetch(`${ctx.baseUrl}/vendor/xterm/lib/xterm.js`);
     assert.equal(xtermJsRes.status, 200);

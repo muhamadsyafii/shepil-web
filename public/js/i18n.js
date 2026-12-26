@@ -21,7 +21,7 @@
 
       // Sidebar
       refreshSessions: 'Refresh daftar sesi',
-      addTerminal: '+ Tambah Terminal',
+      addTerminal: 'Tambah Terminal',
       sectionTmux: 'Sesi tmux',
       sectionShell: 'Terminal Biasa',
       noTmuxSessions: 'Belum ada sesi tmux aktif.',
@@ -157,6 +157,22 @@
       pasteModalDesc: 'Teks berisi {count} baris. Pastikan aman sebelum ditempel ke terminal agar perintah tidak langsung berjalan tanpa sengaja.',
       pasteConfirmBtn: 'Tempel Sekarang',
 
+      // About modal
+      aboutLink: 'Tentang',
+      aboutTitle: 'Tentang SHEPIL',
+      aboutTagline: 'Web multi-terminal self-hosted yang ringan untuk Ubuntu.',
+      aboutFeat1Title: 'tmux + Terminal Biasa',
+      aboutFeat1Desc: 'Sesi persisten saat refresh browser maupun jaringan putus',
+      aboutFeat2Title: 'Autentikasi Linux PAM',
+      aboutFeat2Desc: 'Addon native N-API C bawaan tanpa dependensi usang',
+      aboutFeat3Title: 'Mobile & PWA Ready',
+      aboutFeat3Desc: 'Scroll sentuh, keyboard tambahan, dan mode pilih teks',
+      aboutFeat4Title: '100% Lokal & Offline',
+      aboutFeat4Desc: 'Disajikan dari node_modules tanpa script CDN eksternal',
+      aboutProductLabel: 'Produk dari',
+      aboutStackLabel: 'Teknologi',
+      aboutLicenseLabel: 'Lisensi',
+
       // Toasts & Feedback
       detachedFeedback: 'Sesi "{name}" di-detach (tmux tetap berjalan).',
       killedFeedback: 'Sesi "{name}" telah dihentikan permanen.',
@@ -193,7 +209,7 @@
 
       // Sidebar
       refreshSessions: 'Refresh session list',
-      addTerminal: '+ Add Terminal',
+      addTerminal: 'Add Terminal',
       sectionTmux: 'tmux Sessions',
       sectionShell: 'Plain Shells',
       noTmuxSessions: 'No active tmux sessions.',
@@ -328,6 +344,22 @@
       pasteModalTitle: 'Confirm Multi-line Paste',
       pasteModalDesc: 'This text has {count} lines. Review it before pasting so commands do not run unexpectedly.',
       pasteConfirmBtn: 'Paste Now',
+
+      // About modal
+      aboutLink: 'About',
+      aboutTitle: 'About SHEPIL',
+      aboutTagline: 'Lightweight self-hosted web multi-terminal for Ubuntu.',
+      aboutFeat1Title: 'tmux + Plain Shell',
+      aboutFeat1Desc: 'Persistent sessions across refresh and network drops',
+      aboutFeat2Title: 'Linux PAM Auth',
+      aboutFeat2Desc: 'Built-in async N-API C addon with zero legacy deps',
+      aboutFeat3Title: 'Mobile & PWA Ready',
+      aboutFeat3Desc: 'Touch scroll, expandable keys, and text select mode',
+      aboutFeat4Title: '100% Local & Offline',
+      aboutFeat4Desc: 'Served from node_modules with no external CDN scripts',
+      aboutProductLabel: 'Product of',
+      aboutStackLabel: 'Stack',
+      aboutLicenseLabel: 'License',
 
       // Toasts & Feedback
       detachedFeedback: 'Detached "{name}" (tmux keeps running).',
