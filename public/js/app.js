@@ -1291,6 +1291,9 @@
         jumpBottomBtn.hidden = !scrolledUp;
       }
     },
+    onLongPressSelect() {
+      openSelectModal();
+    },
   });
 
   if (jumpBottomBtn) {

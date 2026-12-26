@@ -144,12 +144,13 @@
   }
 
   class TerminalManager {
-    constructor({ containerEl, onStatusChange, onAuthExpired, onShellExited, onScrollStateChange }) {
+    constructor({ containerEl, onStatusChange, onAuthExpired, onShellExited, onScrollStateChange, onLongPressSelect }) {
       this.containerEl = containerEl;
       this.onStatusChange = onStatusChange || (() => {});
       this.onAuthExpired = onAuthExpired || (() => {});
       this.onShellExited = onShellExited || (() => {});
       this.onScrollStateChange = onScrollStateChange || (() => {});
+      this.onLongPressSelect = onLongPressSelect || (() => {});
 
       this.entries = new Map(); // `${mode}:${sessionName}` -> entry
       this.activeKey = null;
@@ -529,6 +530,16 @@
       let velocityY = 0; // px / ms
       let inertiaRaf = null;
       let moved = false;
+      let longPressTimer = null;
+      let startX = 0;
+      let startY = 0;
+
+      const cancelLongPress = () => {
+        if (longPressTimer !== null) {
+          window.clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+      };
 
       const sendTmuxScroll = (scrollDelta) => {
         if (!entry.ws || entry.ws.readyState !== WebSocket.OPEN) return;
@@ -583,17 +594,36 @@
         'touchstart',
         (event) => {
           stopInertia();
+          cancelLongPress();
           if (event.touches.length !== 1) {
             touchId = null;
             return;
           }
           const touch = event.touches[0];
           touchId = touch.identifier;
+          startX = touch.clientX;
+          startY = touch.clientY;
           lastY = touch.clientY;
           lastTime = performance.now();
           accumPx = 0;
           velocityY = 0;
           moved = false;
+
+          // Long-press (~550ms) without dragging opens native selectable text mode
+          // (xterm.js renders on canvas so native browser long-press cannot select it directly)
+          longPressTimer = window.setTimeout(() => {
+            longPressTimer = null;
+            if (touchId !== null && !moved && entry.key === this.activeKey) {
+              if (navigator.vibrate) {
+                try {
+                  navigator.vibrate(15);
+                } catch {
+                  // Ignore vibration errors.
+                }
+              }
+              this.onLongPressSelect();
+            }
+          }, 550);
         },
         { passive: true }
       );
@@ -602,14 +632,6 @@
         'touchmove',
         (event) => {
           if (touchId === null || event.touches.length !== 1) return;
-          // While mobile keyboard is open (resizePaused) or in Plain Shell with native
-          // scrollback, let the browser's native 120fps momentum scroll handle it!
-          if (this.resizePaused) return;
-          if (entry.mode !== 'tmux') return;
-          if (entry.term.buffer && entry.term.buffer.active && entry.term.buffer.active.baseY > 0) {
-            return;
-          }
-
           let touch = null;
           for (let i = 0; i < event.touches.length; i += 1) {
             if (event.touches[i].identifier === touchId) {
@@ -618,6 +640,18 @@
             }
           }
           if (!touch) return;
+
+          if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 8) {
+            cancelLongPress();
+          }
+
+          // While mobile keyboard is open (resizePaused) or in Plain Shell with native
+          // scrollback, let the browser's native 120fps momentum scroll handle it!
+          if (this.resizePaused) return;
+          if (entry.mode !== 'tmux') return;
+          if (entry.term.buffer && entry.term.buffer.active && entry.term.buffer.active.baseY > 0) {
+            return;
+          }
 
           const now = performance.now();
           const dt = Math.max(1, now - lastTime);
@@ -647,6 +681,7 @@
       entry.paneEl.addEventListener(
         'touchend',
         () => {
+          cancelLongPress();
           if (moved && entry.mode === 'tmux' && !this.resizePaused) {
             startInertia();
           }
@@ -660,6 +695,7 @@
       entry.paneEl.addEventListener(
         'touchcancel',
         () => {
+          cancelLongPress();
           stopInertia();
           touchId = null;
           accumPx = 0;
